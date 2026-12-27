@@ -1,0 +1,200 @@
+{
+  "expected": {
+    "EMAIL_VERIFIED": "NOT_CONFIRMED_RESERVATION_ENDED",
+    "VERIFIED_PUBLIC": false,
+    "branch": "RESERVATION_ENDED_BEFORE_PROBE"
+  },
+  "facts": {
+    "artifacts": {
+      "allOnVerifyEmailWork": true,
+      "claimed": 0,
+      "consumed": 0,
+      "distinctArtifacts": 0,
+      "issued": 0
+    },
+    "attempt": {
+      "accountProven": false,
+      "count": 1,
+      "operatorInterventions": 0,
+      "outcome": "UNSUPPORTED",
+      "placementWrites": 0,
+      "registrationSubmits": 1,
+      "status": "TERMINAL",
+      "verifiedPublic": false
+    },
+    "finalAccountState": "VERIFICATION_REQUIRED",
+    "finalResult": {
+      "diagnosticRef": "email-verification-mail-timeout:verification_reservation_ended",
+      "disposition": "UNSUPPORTED",
+      "kind": "STOPPED",
+      "next": "NEW_INTENT"
+    },
+    "fixture": {
+      "config": {
+        "deliver": false,
+        "emailVerification": true,
+        "loginBeforeVerify": false,
+        "pendingLoginLink": true,
+        "verifyRedirect": false
+      },
+      "emailVerified": false,
+      "posts": {
+        "login": 0,
+        "profile": 0,
+        "register": 1
+      },
+      "rejectedPosts": 0,
+      "responses": [
+        "register:303"
+      ],
+      "users": 1,
+      "verificationRecords": 1,
+      "verificationsConsumed": 0,
+      "verifyGets": []
+    },
+    "intents": [
+      {
+        "operation": "REGISTRATION_SUBMIT",
+        "reconciliationCode": "REGISTRATION_COMPLETED",
+        "status": "SETTLED"
+      }
+    ],
+    "legacyPlacements": 0,
+    "lifecycle": {
+      "consumed": false,
+      "count": 1,
+      "statuses": [
+        "EXPIRED"
+      ]
+    },
+    "mail": {
+      "accepted": 0,
+      "deliveriesToAllocated": 0,
+      "dropped": 0,
+      "fetched": 0,
+      "imapLoginFailed": 0,
+      "imapLoginOk": 307,
+      "mailboxMessages": 0,
+      "otherRecipients": 0,
+      "scenario": "normal",
+      "scenarioApplied": 0,
+      "scenarioMisses": 0,
+      "searches": 306,
+      "smtpConnections": 0,
+      "tlsFailures": 0
+    },
+    "mailboxHealth": [
+      "READY"
+    ],
+    "modelCosts": 0,
+    "projections": 0,
+    "publicEvidence": 0,
+    "schema": "elk-control-facts/v1",
+    "variant": "missing-mail",
+    "verificationMailMissing": false,
+    "works": [
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "OBSERVE_CURRENT_STATE",
+        "next": null,
+        "operation": null,
+        "settledFact": "OBSERVATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "REGISTER",
+        "next": null,
+        "operation": null,
+        "settledFact": "REGISTRATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_mailbox_timeout:no_related_verification_message",
+        "disposition": "TRANSIENT",
+        "kind": "VERIFY_EMAIL",
+        "next": "RETRY_LATER",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_mailbox_timeout:no_related_verification_message",
+        "disposition": "TRANSIENT",
+        "kind": "VERIFY_EMAIL",
+        "next": "RETRY_LATER",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_mailbox_timeout:no_related_verification_message",
+        "disposition": "TRANSIENT",
+        "kind": "VERIFY_EMAIL",
+        "next": "RETRY_LATER",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_mailbox_timeout:no_related_verification_message",
+        "disposition": "TRANSIENT",
+        "kind": "VERIFY_EMAIL",
+        "next": "RETRY_LATER",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_mailbox_timeout:no_related_verification_message",
+        "disposition": "TRANSIENT",
+        "kind": "VERIFY_EMAIL",
+        "next": "RETRY_LATER",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_mailbox_timeout:no_related_verification_message",
+        "disposition": "TRANSIENT",
+        "kind": "VERIFY_EMAIL",
+        "next": "RETRY_LATER",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email-verification-mail-timeout:verification_reservation_ended",
+        "disposition": "UNSUPPORTED",
+        "kind": "VERIFY_EMAIL",
+        "next": "NEW_INTENT",
+        "operation": null,
+        "settledFact": "WORK_STOPPED",
+        "settlements": 1
+      }
+    ]
+  },
+  "source": {
+    "controlKnobs": {
+      "fixtureLoginBeforeVerify": false,
+      "fixturePendingLoginLink": true,
+      "fixtureVerifyRedirectOrigin": null,
+      "workerEmailVerificationMaxPolls": null
+    },
+    "driverExit": 0,
+    "elapsedSeconds": 2198,
+    "harnessCommit": "0000000000000000000000000000000000000000",
+    "images": {
+      "app": "sha256:339e3bcfbac9b588d575a12368cfcf68d32b421a4b9b409267aabfb151239679",
+      "fixture": "sha256:b15b5fbe669d2404ac89923a04c4327c813cd704c6b5b7e3db3e71b08b885224",
+      "worker": "sha256:4f031845d7e79dfdfce150e892d245e32e1110606f0213c52c85cf8d97b02120"
+    },
+    "mailScenario": "normal",
+    "namespace": "elk58498006",
+    "observerExit": 0,
+    "sourceCommit": "0000000000000000000000000000000000000000"
+  },
+  "variant": "missing-mail"
+}

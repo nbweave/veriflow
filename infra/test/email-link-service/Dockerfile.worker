@@ -1,0 +1,19 @@
+# SYNTHETIC HARNESS IMAGE (W1 email-link service). Worker derivative of the harness app image.
+#
+# Adds only Ubuntu noble's official libnss3-tools .deb (certutil), downloaded on the host by build-images.sh and
+# checked against the signed archive index SHA256 before the build. It is installed with dpkg -i: no apt, no network
+# (docker build --network=none). infra/test/isolated-e2e/worker-entrypoint.sh (bind-mounted unchanged) uses certutil
+# to import the fixture's Caddy CA into pwuser's NSS database and fails closed before the worker starts otherwise.
+ARG ELK_APP_IMAGE
+FROM ${ELK_APP_IMAGE}
+ARG ELK_NSS_DEB_SHA256
+USER root
+COPY libnss3-tools.deb /tmp/libnss3-tools.deb
+RUN printf '%s  %s\n' "$ELK_NSS_DEB_SHA256" /tmp/libnss3-tools.deb | sha256sum -c - \
+  && dpkg -i /tmp/libnss3-tools.deb && rm -f /tmp/libnss3-tools.deb \
+  && command -v certutil >/dev/null && command -v setpriv >/dev/null && command -v update-ca-certificates >/dev/null
+LABEL veriflow.elk.role=worker \
+      veriflow.elk.nss-deb-sha256=$ELK_NSS_DEB_SHA256
+WORKDIR /app/apps/worker
+USER pwuser
+CMD ["node", "dist/main.js"]

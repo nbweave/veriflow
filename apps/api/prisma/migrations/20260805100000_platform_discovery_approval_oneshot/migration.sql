@@ -1,0 +1,5 @@
+ALTER TYPE "PlatformDiscoveryApprovalStatus" ADD VALUE IF NOT EXISTS 'APPROVED_NOT_STARTED';
+
+ALTER TABLE "PlatformDiscoveryApproval"
+  ADD COLUMN "maxAccounts" INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN "oneShot" BOOLEAN NOT NULL DEFAULT true;

@@ -1,0 +1,5 @@
+ALTER TABLE "Site"
+ADD COLUMN "automationAllowed" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "permissionSource" TEXT,
+ADD COLUMN "errorStreak" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "disabledUntil" TIMESTAMP(3);

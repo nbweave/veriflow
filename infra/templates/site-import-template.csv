@@ -1,0 +1,2 @@
+url,domain,status,supportsAnchor,supportsDescription,requiresEmail,requiresCaptcha,requiresProxy,automationAllowed,permissionSource,executorType,notes
+https://example.com,example.com,candidate,true,true,true,false,false,false,,playwright,Needs permission review before automation

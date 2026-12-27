@@ -1,0 +1,137 @@
+{
+  "schema": "veriflow.sprint500.cms-family-template.v1",
+  "id": "wordpress-profile-v1",
+  "family": "wordpress",
+  "label": "WordPress login + wp-admin profile placement",
+  "directRegistrationExecutable": false,
+  "detection": {
+    "strongEvidence": [
+      "analysis.engine contains wordpress",
+      "analysis.registrationMap.extendedRegistration.kind starts with wordpress",
+      "registration URL /wp-login.php?action=register"
+    ],
+    "directRegistrationNote": "WordPress core registration is email/reset based and is not a direct password form. BuddyPress registration may be direct, but requires BuddyPress fingerprint."
+  },
+  "registrationMap": {
+    "mode": "registration",
+    "registrationUrlPath": "/wp-login.php?action=register",
+    "fields": {
+      "username": {
+        "selector": "input#user_login[name='user_login']",
+        "kind": "username",
+        "source": "detected"
+      },
+      "email": {
+        "selector": "input#user_email[name='user_email']",
+        "kind": "email",
+        "source": "detected"
+      }
+    },
+    "requiredCheckboxes": [],
+    "submit": {
+      "selector": "input#wp-submit[name='wp-submit'][type='submit']",
+      "source": "detected",
+      "evidence": ["WordPress core register submit; password is delivered through email/reset flow"]
+    }
+  },
+  "loginMap": {
+    "loginUrlPath": "/wp-login.php",
+    "fields": {
+      "email": {
+        "selector": "input#user_login[name='log']",
+        "kind": "username_or_email",
+        "source": "detected"
+      },
+      "username": {
+        "selector": "input#user_login[name='log']",
+        "kind": "username",
+        "source": "detected",
+        "optional": true
+      },
+      "password": {
+        "selector": "input#user_pass[name='pwd']",
+        "kind": "password",
+        "source": "detected"
+      }
+    },
+    "submit": {
+      "selector": "input#wp-submit[name='wp-submit'][type='submit']",
+      "source": "detected",
+      "evidence": ["WordPress wp-login.php submit"]
+    },
+    "successMarkers": [
+      "text=/dashboard|profile|howdy|log out|logout/i"
+    ]
+  },
+  "placementMaps": [
+    {
+      "id": "wordpress-admin-profile",
+      "placementType": "profile_fields",
+      "entryUrlPath": "/wp-admin/profile.php",
+      "fields": {
+        "url": {
+          "selector": "input#url[name='url']",
+          "source": "detected",
+          "required": true,
+          "payload": "targetUrl",
+          "evidence": ["WordPress profile Website field"]
+        },
+        "description": {
+          "selector": "textarea#description[name='description']",
+          "source": "detected",
+          "required": false,
+          "payload": "shortDescription",
+          "evidence": ["WordPress profile Biographical Info field"]
+        }
+      },
+      "controls": {
+        "submit": {
+          "selector": "input#submit[name='submit'][type='submit']",
+          "source": "detected",
+          "evidence": ["WordPress profile update button"]
+        }
+      },
+      "postSubmit": {
+        "waitFor": ["url_changed", "network_idle", "success_marker"],
+        "successMarkers": ["text=/profile updated|user updated|settings saved/i"],
+        "reloadVerify": true,
+        "verifySelectors": ["input#url[name='url']", "textarea#description[name='description']"]
+      }
+    }
+  ],
+  "directRegistrationVariants": [
+    {
+      "id": "wordpress-buddypress-standard-v1",
+      "familyMarker": "buddypress",
+      "directRegistrationExecutable": true,
+      "registrationUrlPath": "/register/",
+      "fields": {
+        "username": {
+          "selector": "input#signup_username[name='signup_username']",
+          "kind": "username",
+          "source": "detected"
+        },
+        "email": {
+          "selector": "input#signup_email[name='signup_email']",
+          "kind": "email",
+          "source": "detected"
+        },
+        "password": {
+          "selector": "input#signup_password[name='signup_password']",
+          "kind": "password",
+          "source": "detected"
+        },
+        "passwordConfirmation": {
+          "selector": "input#signup_password_confirm[name='signup_password_confirm']",
+          "kind": "password_confirmation",
+          "source": "detected"
+        }
+      },
+      "submit": {
+        "selector": "input#signup_submit[name='signup_submit'][type='submit']",
+        "source": "detected",
+        "evidence": ["BuddyPress standard signup submit"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "unit": [
+    "apps/api/src/platform/email-verification-old-worker-authority.coverage.test.ts",
+    "apps/api/src/platform/fulfillment-deadline-and-registration-replay.coverage.test.ts",
+    "apps/api/src/platform/platform-ai-adapter-candidate.service.test.ts",
+    "apps/api/src/platform/platform-anonymous-browser-observation.service.test.ts",
+    "apps/api/src/platform/platform-anonymous-enrichment.service.test.ts",
+    "apps/api/src/platform/platform-email-verification-contract.test.ts",
+    "apps/api/src/platform/platform-email-verification-notice.test.ts",
+    "apps/api/src/platform/platform-fulfillment-email-verification.service.test.ts",
+    "apps/api/src/platform/platform-mutation-admission.offline-verification.test.ts",
+    "apps/api/src/platform/platform-mutation-admission.test.ts",
+    "apps/api/src/platform/platform-placement-fulfillment-durable.test.ts",
+    "apps/api/src/platform/platform-placement-fulfillment-worker.controller.test.ts",
+    "apps/api/src/platform/platform-placement-fulfillment.test.ts",
+    "apps/api/src/platform/platform-research-batch.test.ts",
+    "apps/api/src/platform/platform-site-evidence-package.service.test.ts",
+    "apps/api/src/platform/platform-vnext-adapter-candidate-contract.email-verification.test.ts",
+    "apps/api/src/platform/platform-vnext-candidate-email-verification.test.ts",
+    "apps/api/src/platform/platform-vnext-semantic-adapter.test.ts",
+    "apps/api/src/platform/production-imap-activation-backend.test.ts",
+    "apps/api/src/platform/production-mail-broker.test.ts",
+    "apps/api/src/platform/two-axis-outcome.coverage.test.ts",
+    "apps/api/src/worker/sprint500-email-activation.service.test.ts",
+    "apps/fixture/src/mail.test.ts",
+    "apps/integration-tests/support/email-confirmation/fulfillment-reference-provenance.test.ts",
+    "apps/integration-tests/support/email-confirmation/journey-coverage-labels.test.ts",
+    "apps/integration-tests/support/email-confirmation/leak-scan-short-code.test.ts",
+    "apps/integration-tests/support/email-confirmation/native-event-provenance.test.ts",
+    "apps/integration-tests/support/email-confirmation/owned-metadata-provenance.test.ts",
+    "apps/integration-tests/support/email-confirmation/sink-mail-backend.test.ts",
+    "apps/integration-tests/support/email-confirmation/smtp-sink.test.ts",
+    "apps/worker/src/browser-pool.test.ts",
+    "apps/worker/src/browser-structured-page-state.test.ts",
+    "apps/worker/src/claim-deadline-and-login-intent.coverage.test.ts",
+    "apps/worker/src/email-verification-candidate-otp-exits.coverage.test.ts",
+    "apps/worker/src/email-verification-evidence.test.ts",
+    "apps/worker/src/email-verification-evidence.rendered-identity.test.ts",
+    "apps/worker/src/email-verification-otp-window.coverage.test.ts",
+    "apps/worker/src/email-verification-otp-window.test.ts",
+    "apps/worker/src/fulfillment-live-browser-runtime.test.ts",
+    "apps/worker/src/placement-fulfillment-api-repository.test.ts",
+    "apps/worker/src/scenarios/browser-scenario-runtime.test.ts",
+    "packages/shared/src/email-verification-admission.test.ts",
+    "packages/shared/src/structured-page-state.test.ts",
+    "apps/integration-tests/email-link-service/mail-server.conformance.test.ts",
+    "apps/api/src/projects/project-registration-ceiling.test.ts",
+    "apps/api/src/worker/mail-wait-diagnostic.test.ts",
+    "apps/api/src/worker/sprint500-imap-reader.stub.test.ts",
+    "apps/api/src/platform/production-mail-broker-diagnostic.test.ts",
+    "apps/api/src/platform/production-mail-wait-chain.stub.test.ts",
+    "apps/worker/src/fulfillment-mail-wait-diagnostic.test.ts",
+    "apps/api/src/worker/verification-link-digit-run.characterization.test.ts",
+    "apps/api/src/common/worker-build-mismatch.falsifier.test.ts",
+    "apps/api/src/platform/account-activation-units.falsifier.test.ts",
+    "apps/integration-tests/redis-url-parse-premise.test.ts",
+    "apps/integration-tests/email-link-service/negative-controls.test.ts",
+    "apps/integration-tests/email-link-service/observer-worker-identity.test.ts",
+    "apps/integration-tests/email-link-service/harness-hygiene.test.ts",
+    "apps/api/src/platform/platform-placement-fulfillment-k6-planner.test.ts",
+    "apps/worker/src/bound-control-handle.test.ts"
+  ],
+  "pg": [
+    "apps/api/src/platform/platform-account-proof.postgres.test.ts",
+    "apps/api/src/platform/platform-email-verification-admission.postgres.test.ts",
+    "apps/api/src/platform/platform-email-verification-producer-consumer.postgres.test.ts",
+    "apps/api/src/platform/platform-email-verification-producer.postgres.test.ts",
+    "apps/api/src/platform/platform-site-laboratory-email-verification.postgres.test.ts",
+    "apps/api/src/platform/platform-vnext-candidate-email-verification.postgres.test.ts",
+    "apps/integration-tests/email-confirmation-otp-source-oracle.postgres.test.ts",
+    "apps/api/src/platform/production-imap-activation-backend.test.ts",
+    "apps/api/src/projects/project-registration-ceiling.postgres.test.ts",
+    "apps/api/src/platform/platform-registration-ceiling-admission.postgres.test.ts"
+  ],
+  "browser": [
+    "apps/api/src/platform/platform-anonymous-browser-observation.browser.test.ts",
+    "apps/integration-tests/support/email-confirmation/loopback-topology.browser.test.ts",
+    "apps/worker/src/email-verification-otp-window.browser.test.ts",
+    "apps/worker/src/fulfillment-live-browser-runtime.guard.browser.test.ts",
+    "apps/worker/src/fulfillment-main-frame-guard.browser.test.ts",
+    "apps/worker/src/email-verification-evidence.adversarial.browser.test.ts",
+    "apps/worker/src/email-verification-evidence.rendered-identity.browser.test.ts",
+    "apps/integration-tests/label-hash-equality.browser.test.ts",
+    "apps/integration-tests/route-check-proposal.browser.test.ts",
+    "apps/worker/src/registration-ajax-submit.browser.test.ts",
+    "apps/worker/src/registration-control-identity.browser.test.ts",
+    "apps/worker/src/registration-control-identity-caps.browser.test.ts",
+    "apps/worker/src/registration-control-identity-guarded.browser.test.ts",
+    "apps/worker/src/registration-hidden-terms-gate.browser.test.ts",
+    "apps/worker/src/registration-label-operated-checkbox.browser.test.ts",
+    "apps/worker/src/registration-pending-enable-events.browser.test.ts",
+    "apps/worker/src/registration-pending-submit.browser.test.ts",
+    "apps/worker/src/registration-submit-shapes.browser.test.ts",
+    "apps/worker/src/bound-control-parity.browser.test.ts",
+    "apps/fixture/src/server.test.ts"
+  ],
+  "browserPg": [
+    "apps/integration-tests/email-confirmation-loopback.browser.test.ts",
+    "apps/integration-tests/email-confirmation-otp-action-binding.browser.test.ts",
+    "apps/integration-tests/email-confirmation-otp-loopback.browser.test.ts",
+    "apps/integration-tests/email-confirmation-producer-loopback.browser.test.ts"
+  ],
+  "tls": [
+    "infra/test/isolated-e2e/worker-entrypoint.test.mjs",
+    "infra/test/normal-tls/normal-tls-proxy.test.mjs"
+  ],
+  "held": [
+    "apps/integration-tests/email-confirmation-otp-native-input.browser.test.ts"
+  ],
+  "unitKnownSkips": {
+    "apps/api/src/platform/platform-mutation-admission.test.ts": [
+      "rejects a budget reservation larger than its execution grant's maxBudgetUsd"
+    ],
+    "apps/api/src/platform/production-imap-activation-backend.test.ts": [
+      "each wait polls only its own reservation's domain, and a cancelled one is refused"
+    ]
+  },
+  "historicalBaseOnlySkips": {
+    "apps/integration-tests/email-confirmation-loopback.browser.test.ts": [
+      "[red-baseline] on base product code the same harness refuses the magic link at admission, and nothing is consumed or navigated"
+    ]
+  },
+  "emailLinkService": [
+    "infra/test/email-link-service/run-scenario.sh"
+  ],
+  "localProfile": [
+    "scripts/local-profile/test_profile.py"
+  ],
+  "redisIsolation": [
+    "apps/integration-tests/redis-context-isolation.redis.test.ts"
+  ]
+}

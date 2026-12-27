@@ -1,0 +1,219 @@
+{
+  "expected": {
+    "EMAIL_VERIFIED": "CONFIRMED_BY_LINK",
+    "VERIFIED_PUBLIC": true,
+    "branch": null
+  },
+  "facts": {
+    "artifacts": {
+      "allOnVerifyEmailWork": true,
+      "claimed": 1,
+      "consumed": 1,
+      "distinctArtifacts": 1,
+      "issued": 1
+    },
+    "attempt": {
+      "accountProven": true,
+      "count": 1,
+      "operatorInterventions": 0,
+      "outcome": "VERIFIED_PUBLIC",
+      "placementWrites": 1,
+      "registrationSubmits": 1,
+      "status": "TERMINAL",
+      "verifiedPublic": true
+    },
+    "finalAccountState": "ACCOUNT_PROVEN",
+    "finalResult": {
+      "diagnosticRef": null,
+      "disposition": null,
+      "kind": "VERIFIED_PUBLIC",
+      "next": null
+    },
+    "fixture": {
+      "config": {
+        "deliver": true,
+        "emailVerification": true,
+        "loginBeforeVerify": false,
+        "pendingLoginLink": false,
+        "verifyRedirect": false
+      },
+      "emailVerified": true,
+      "posts": {
+        "login": 1,
+        "profile": 1,
+        "register": 1
+      },
+      "rejectedPosts": 0,
+      "responses": [
+        "register:303",
+        "login:303",
+        "profile:303"
+      ],
+      "users": 1,
+      "verificationRecords": 1,
+      "verificationsConsumed": 1,
+      "verifyGets": [
+        303
+      ]
+    },
+    "intents": [
+      {
+        "operation": "EMAIL_VERIFICATION_SUBMIT",
+        "reconciliationCode": "EMAIL_VERIFICATION_COMPLETED",
+        "status": "SETTLED"
+      },
+      {
+        "operation": "LOGIN_SUBMIT",
+        "reconciliationCode": "CLEAN_LOGIN_COMPLETED",
+        "status": "SETTLED"
+      },
+      {
+        "operation": "PLACEMENT_WRITE",
+        "reconciliationCode": "PLACEMENT_COMPLETED",
+        "status": "SETTLED"
+      },
+      {
+        "operation": "REGISTRATION_SUBMIT",
+        "reconciliationCode": "REGISTRATION_COMPLETED",
+        "status": "SETTLED"
+      }
+    ],
+    "legacyPlacements": 0,
+    "lifecycle": {
+      "consumed": true,
+      "count": 1,
+      "statuses": [
+        "CONSUMED"
+      ]
+    },
+    "mail": {
+      "accepted": 1,
+      "deliveriesToAllocated": 1,
+      "dropped": 0,
+      "fetched": 1,
+      "imapLoginFailed": 0,
+      "imapLoginOk": 2,
+      "mailboxMessages": 1,
+      "otherRecipients": 0,
+      "scenario": "normal",
+      "scenarioApplied": 0,
+      "scenarioMisses": 0,
+      "searches": 1,
+      "smtpConnections": 1,
+      "tlsFailures": 0
+    },
+    "mailboxHealth": [
+      "READY"
+    ],
+    "modelCosts": 0,
+    "projections": 1,
+    "publicEvidence": 1,
+    "schema": "elk-control-facts/v1",
+    "variant": "replay",
+    "verificationMailMissing": false,
+    "works": [
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "OBSERVE_CURRENT_STATE",
+        "next": null,
+        "operation": null,
+        "settledFact": "OBSERVATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "REGISTER",
+        "next": null,
+        "operation": null,
+        "settledFact": "REGISTRATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "VERIFY_EMAIL",
+        "next": null,
+        "operation": null,
+        "settledFact": "EMAIL_VERIFICATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "CLEAN_LOGIN",
+        "next": null,
+        "operation": null,
+        "settledFact": "CLEAN_LOGIN_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "PLACE",
+        "next": null,
+        "operation": null,
+        "settledFact": "PLACEMENT_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "VERIFY_PUBLIC",
+        "next": null,
+        "operation": null,
+        "settledFact": "PUBLIC_VERIFICATION_COMPLETED",
+        "settlements": 1
+      }
+    ]
+  },
+  "replay": {
+    "artifactConsume": {
+      "message": "EMAIL_VERIFICATION_WORK_ALREADY_SETTLED",
+      "status": 409
+    },
+    "artifactWait": {
+      "message": "EMAIL_VERIFICATION_WORK_ALREADY_SETTLED",
+      "returnedArtifact": false,
+      "status": 409
+    },
+    "delta": {
+      "attempts": 0,
+      "claimed": 0,
+      "consumed": 0,
+      "events": 0,
+      "fixturePosts": 0,
+      "imapLoginOk": 0,
+      "intents": 0,
+      "issued": 0,
+      "lifecycleConsumed": 0,
+      "projectRuns": 0,
+      "smtpAccepted": 0,
+      "verifyGets": 0,
+      "workRequested": 0
+    },
+    "start": {
+      "message": null,
+      "replayed": true,
+      "sameRun": true,
+      "status": 201
+    }
+  },
+  "source": {
+    "controlKnobs": null,
+    "driverExit": 0,
+    "elapsedSeconds": 34,
+    "harnessCommit": "0000000000000000000000000000000000000000",
+    "images": {
+      "app": "sha256:339e3bcfbac9b588d575a12368cfcf68d32b421a4b9b409267aabfb151239679",
+      "fixture": "sha256:b15b5fbe669d2404ac89923a04c4327c813cd704c6b5b7e3db3e71b08b885224",
+      "worker": "sha256:4f031845d7e79dfdfce150e892d245e32e1110606f0213c52c85cf8d97b02120"
+    },
+    "mailScenario": null,
+    "namespace": "elkeba2c964",
+    "observerExit": 0,
+    "sourceCommit": "0000000000000000000000000000000000000000"
+  },
+  "variant": "replay"
+}

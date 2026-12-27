@@ -1,0 +1,3 @@
+ALTER TABLE "BrowserSiteObservation"
+  ADD COLUMN "requestCount" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "browserContexts" INTEGER NOT NULL DEFAULT 0;

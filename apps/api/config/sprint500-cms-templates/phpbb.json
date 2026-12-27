@@ -1,0 +1,131 @@
+{
+  "schema": "veriflow.sprint500.cms-family-template.v1",
+  "id": "phpbb3-standard-profile-v1",
+  "family": "phpbb",
+  "label": "phpBB 3.x standard registration + UCP profile placement",
+  "directRegistrationExecutable": true,
+  "detection": {
+    "strongEvidence": [
+      "analysis.engine contains phpbb",
+      "analysis.registrationMap.observedForumRegistration.kind starts with phpbb3",
+      "registration URL /ucp.php?mode=register"
+    ]
+  },
+  "registrationMap": {
+    "mode": "registration",
+    "registrationUrlPath": "/ucp.php?mode=register",
+    "fields": {
+      "username": {
+        "selector": "input[name='username']",
+        "kind": "username",
+        "source": "detected"
+      },
+      "email": {
+        "selector": "input[name='email']",
+        "kind": "email",
+        "source": "detected"
+      },
+      "password": {
+        "selector": "input[name='new_password']",
+        "kind": "password",
+        "source": "detected"
+      },
+      "passwordConfirmation": {
+        "selector": "input[name='password_confirm']",
+        "kind": "password_confirmation",
+        "source": "detected"
+      }
+    },
+    "requiredCheckboxes": [],
+    "submit": {
+      "selector": "input[name='submit'][type='submit'], input[name='submit']",
+      "source": "detected",
+      "evidence": ["phpBB standard register submit"]
+    }
+  },
+  "loginMap": {
+    "loginUrlPath": "/ucp.php?mode=login",
+    "fields": {
+      "email": {
+        "selector": "input[name='username']",
+        "kind": "username_or_email",
+        "source": "detected"
+      },
+      "username": {
+        "selector": "input[name='username']",
+        "kind": "username",
+        "source": "detected",
+        "optional": true
+      },
+      "password": {
+        "selector": "input[name='password']",
+        "kind": "password",
+        "source": "detected"
+      }
+    },
+    "submit": {
+      "selector": "input[name='login'][type='submit'], input[name='login'], input[type='submit'][value*='Login' i], input[type='submit'][value*='Log in' i]",
+      "source": "detected",
+      "evidence": ["phpBB standard login submit"]
+    },
+    "successMarkers": [
+      "text=/logout|log out|user control panel|ucp|profile/i"
+    ]
+  },
+  "placementMaps": [
+    {
+      "id": "phpbb-profile-info-website",
+      "placementType": "profile_fields",
+      "entryUrlPath": "/ucp.php?i=ucp_profile&mode=profile_info",
+      "fields": {
+        "url": {
+          "selector": "input[name='website']",
+          "source": "detected",
+          "required": true,
+          "payload": "targetUrl",
+          "evidence": ["phpBB UCP profile_info website field"]
+        }
+      },
+      "controls": {
+        "submit": {
+          "selector": "input[name='submit'][type='submit'], input[name='submit']",
+          "source": "detected",
+          "evidence": ["phpBB UCP profile save submit"]
+        }
+      },
+      "postSubmit": {
+        "waitFor": ["url_changed", "network_idle", "success_marker"],
+        "successMarkers": ["text=/profile has been updated|preferences have been updated|submitted successfully/i"],
+        "reloadVerify": true,
+        "verifySelectors": ["input[name='website']"]
+      }
+    },
+    {
+      "id": "phpbb-signature-combined-text",
+      "placementType": "profile_fields",
+      "entryUrlPath": "/ucp.php?i=ucp_profile&mode=signature",
+      "fields": {
+        "combinedText": {
+          "selector": "textarea[name='signature']",
+          "source": "detected",
+          "required": true,
+          "template": "{shortDescription}\n{targetUrl}",
+          "evidence": ["phpBB UCP signature textarea"]
+        }
+      },
+      "controls": {
+        "submit": {
+          "selector": "input[name='submit'][type='submit'], input[name='submit']",
+          "source": "detected",
+          "evidence": ["phpBB UCP signature submit"]
+        }
+      },
+      "postSubmit": {
+        "waitFor": ["url_changed", "network_idle", "success_marker"],
+        "successMarkers": ["text=/signature has been updated|profile has been updated|submitted successfully/i"],
+        "reloadVerify": true,
+        "verifySelectors": ["textarea[name='signature']"]
+      }
+    }
+  ]
+}

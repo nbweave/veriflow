@@ -1,0 +1,67 @@
+{
+  "kind": "playwright_steps",
+  "retryPolicy": {
+    "retryableErrorTypes": ["timeout", "network", "rate_limited"],
+    "nonRetryableErrorTypes": ["captcha", "auth", "validation", "manual_review"]
+  },
+  "steps": [
+    {
+      "action": "goto",
+      "url": "{{siteUrl}}/register"
+    },
+    {
+      "action": "manualReviewIfSelector",
+      "selector": ".captcha",
+      "message": "CAPTCHA detected; operator review required",
+      "timeoutMs": 1000,
+      "errorType": "captcha"
+    },
+    {
+      "action": "fill",
+      "selector": "input[type=email]",
+      "value": "{{email}}"
+    },
+    {
+      "action": "click",
+      "selector": "button[type=submit]"
+    },
+    {
+      "action": "waitForEmailLink",
+      "urlContains": "{{siteDomain}}",
+      "subjectContains": "Confirm",
+      "timeoutMs": 120000,
+      "saveAs": "emailLink",
+      "open": true
+    },
+    {
+      "action": "saveCurrentUrl",
+      "saveAs": "profileUrl"
+    },
+    {
+      "action": "goto",
+      "url": "{{profileUrl}}/edit"
+    },
+    {
+      "action": "setHtml",
+      "selector": "[contenteditable=true]",
+      "value": "{{linkHtml}}"
+    },
+    {
+      "action": "click",
+      "selector": "#publish"
+    },
+    {
+      "action": "waitForURL",
+      "value": "/profile/",
+      "timeoutMs": 15000
+    },
+    {
+      "action": "saveCurrentUrl",
+      "saveAs": "placedUrl"
+    }
+  ],
+  "success": {
+    "profileUrl": "{{profileUrl}}",
+    "placedUrl": "{{placedUrl}}"
+  }
+}

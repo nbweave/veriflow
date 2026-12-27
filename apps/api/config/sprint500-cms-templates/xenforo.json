@@ -1,0 +1,152 @@
+{
+  "schema": "veriflow.sprint500.cms-family-template.v1",
+  "id": "xenforo-standard-profile-v1",
+  "family": "xenforo",
+  "label": "XenForo standard registration + account placement",
+  "directRegistrationExecutable": true,
+  "detection": {
+    "strongEvidence": [
+      "analysis.engine contains xenforo",
+      "analysis.registrationMap.observedForumRegistration.kind == xenforo_standard_v1",
+      "registration URL path /register or /index.php?register"
+    ]
+  },
+  "registrationMap": {
+    "mode": "registration",
+    "registrationUrlPath": "/register/",
+    "fields": {
+      "username": {
+        "selector": "input[name='username']",
+        "kind": "username",
+        "source": "detected"
+      },
+      "email": {
+        "selector": "input[name='email']",
+        "kind": "email",
+        "source": "detected"
+      },
+      "password": {
+        "selector": "input[name='password']",
+        "kind": "password",
+        "source": "detected"
+      },
+      "passwordConfirmation": {
+        "selector": "input[name='password_confirm']",
+        "kind": "password_confirmation",
+        "source": "detected",
+        "optional": true
+      }
+    },
+    "requiredCheckboxes": [
+      {
+        "selector": "input[name='accept']",
+        "source": "detected",
+        "optional": true,
+        "evidence": ["XenForo terms checkbox is optional per-instance; executor checks only if visible"]
+      }
+    ],
+    "submit": {
+      "selector": "#js-signUpButton",
+      "source": "detected",
+      "evidence": ["XenForo standard signup submit"]
+    }
+  },
+  "loginMap": {
+    "loginUrlPath": "/login/",
+    "fields": {
+      "email": {
+        "selector": "input[name='login']",
+        "kind": "email_or_username",
+        "source": "detected"
+      },
+      "password": {
+        "selector": "input[name='password']",
+        "kind": "password",
+        "source": "detected"
+      },
+      "username": {
+        "selector": "input[name='login']",
+        "kind": "username",
+        "source": "detected",
+        "optional": true
+      }
+    },
+    "submit": {
+      "selector": "form[action*='/login/login'] button[type='submit'], form[action*='login/login'] input[type='submit'], button.button--primary[type='submit']",
+      "source": "detected",
+      "evidence": ["XenForo standard login form submit"]
+    },
+    "successMarkers": [
+      "text=/log out|logout|account details|your profile|preferences/i"
+    ]
+  },
+  "placementMaps": [
+    {
+      "id": "xenforo-account-details-profile-fields",
+      "placementType": "profile_fields",
+      "entryUrlPath": "/account/account-details",
+      "fields": {
+        "url": {
+          "selector": "input[name='custom_fields[website]'], input[name='website'], input[name='homepage']",
+          "source": "detected",
+          "required": true,
+          "payload": "targetUrl",
+          "evidence": ["XenForo account details website/homepage field"]
+        },
+        "description": {
+          "selector": "textarea[name='about'], textarea[name='custom_fields[about]']",
+          "source": "detected",
+          "required": false,
+          "payload": "shortDescription",
+          "evidence": ["XenForo account details about field"]
+        }
+      },
+      "controls": {
+        "submit": {
+          "selector": "form[action*='/account/account-details'] button[type='submit'], button.button--primary[type='submit']",
+          "source": "detected",
+          "evidence": ["XenForo account details save button"]
+        }
+      },
+      "postSubmit": {
+        "waitFor": ["url_changed", "network_idle", "success_marker"],
+        "successMarkers": ["text=/saved|changes saved|account details saved/i"],
+        "reloadVerify": true,
+        "verifySelectors": [
+          "input[name='custom_fields[website]']",
+          "input[name='website']",
+          "input[name='homepage']",
+          "textarea[name='about']",
+          "textarea[name='custom_fields[about]']"
+        ]
+      }
+    },
+    {
+      "id": "xenforo-signature-combined-text",
+      "placementType": "profile_fields",
+      "entryUrlPath": "/account/signature",
+      "fields": {
+        "combinedText": {
+          "selector": "textarea[name='signature']",
+          "source": "detected",
+          "required": true,
+          "template": "{shortDescription}\n{targetUrl}",
+          "evidence": ["XenForo signature textarea"]
+        }
+      },
+      "controls": {
+        "submit": {
+          "selector": "form[action*='/account/signature'] button[type='submit'], button.button--primary[type='submit']",
+          "source": "detected",
+          "evidence": ["XenForo signature save button"]
+        }
+      },
+      "postSubmit": {
+        "waitFor": ["url_changed", "network_idle", "success_marker"],
+        "successMarkers": ["text=/saved|signature saved|changes saved/i"],
+        "reloadVerify": true,
+        "verifySelectors": ["textarea[name='signature']"]
+      }
+    }
+  ]
+}

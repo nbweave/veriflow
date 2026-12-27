@@ -1,0 +1,9 @@
+{
+	auto_https disable_redirects
+	admin off
+}
+
+fixture.example.test {
+	tls internal
+	reverse_proxy fixture:3310
+}

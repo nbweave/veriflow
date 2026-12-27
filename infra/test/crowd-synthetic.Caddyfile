@@ -1,0 +1,4 @@
+crowd-fixture.test {
+  tls internal
+  reverse_proxy crowd-fixture-backend:3310
+}

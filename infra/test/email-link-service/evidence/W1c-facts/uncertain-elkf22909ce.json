@@ -1,0 +1,162 @@
+{
+  "expected": {
+    "EMAIL_VERIFIED": "NOT_CONFIRMED_INDETERMINATE",
+    "VERIFIED_PUBLIC": false,
+    "branch": null
+  },
+  "facts": {
+    "artifacts": {
+      "allOnVerifyEmailWork": true,
+      "claimed": 1,
+      "consumed": 1,
+      "distinctArtifacts": 1,
+      "issued": 1
+    },
+    "attempt": {
+      "accountProven": false,
+      "count": 1,
+      "operatorInterventions": 0,
+      "outcome": "INTERNAL_ERROR",
+      "placementWrites": 0,
+      "registrationSubmits": 1,
+      "status": "TERMINAL",
+      "verifiedPublic": false
+    },
+    "finalAccountState": "VERIFICATION_REQUIRED",
+    "finalResult": {
+      "diagnosticRef": "reconciliation:email_verification_submit:indeterminate",
+      "disposition": "INDETERMINATE",
+      "kind": "STOPPED",
+      "next": "NEW_INTENT"
+    },
+    "fixture": {
+      "config": {
+        "deliver": true,
+        "emailVerification": true,
+        "loginBeforeVerify": false,
+        "pendingLoginLink": false,
+        "verifyRedirect": true
+      },
+      "emailVerified": false,
+      "posts": {
+        "login": 0,
+        "profile": 0,
+        "register": 1
+      },
+      "rejectedPosts": 0,
+      "responses": [
+        "register:303"
+      ],
+      "users": 1,
+      "verificationRecords": 1,
+      "verificationsConsumed": 0,
+      "verifyGets": [
+        302
+      ]
+    },
+    "intents": [
+      {
+        "operation": "EMAIL_VERIFICATION_SUBMIT",
+        "reconciliationCode": "INDETERMINATE",
+        "status": "SETTLED"
+      },
+      {
+        "operation": "REGISTRATION_SUBMIT",
+        "reconciliationCode": "REGISTRATION_COMPLETED",
+        "status": "SETTLED"
+      }
+    ],
+    "legacyPlacements": 0,
+    "lifecycle": {
+      "consumed": false,
+      "count": 1,
+      "statuses": [
+        "ACTIVE"
+      ]
+    },
+    "mail": {
+      "accepted": 1,
+      "deliveriesToAllocated": 1,
+      "dropped": 0,
+      "fetched": 1,
+      "imapLoginFailed": 0,
+      "imapLoginOk": 2,
+      "mailboxMessages": 1,
+      "otherRecipients": 0,
+      "scenario": "normal",
+      "scenarioApplied": 0,
+      "scenarioMisses": 0,
+      "searches": 1,
+      "smtpConnections": 1,
+      "tlsFailures": 0
+    },
+    "mailboxHealth": [
+      "READY"
+    ],
+    "modelCosts": 0,
+    "projections": 0,
+    "publicEvidence": 0,
+    "schema": "elk-control-facts/v1",
+    "variant": "uncertain",
+    "verificationMailMissing": false,
+    "works": [
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "OBSERVE_CURRENT_STATE",
+        "next": null,
+        "operation": null,
+        "settledFact": "OBSERVATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "REGISTER",
+        "next": null,
+        "operation": null,
+        "settledFact": "REGISTRATION_COMPLETED",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": "email_verification:navigation_refused",
+        "disposition": null,
+        "kind": "VERIFY_EMAIL",
+        "next": null,
+        "operation": "EMAIL_VERIFICATION_SUBMIT",
+        "settledFact": "MUTATION_DISPATCH_UNCERTAIN",
+        "settlements": 1
+      },
+      {
+        "diagnosticRef": null,
+        "disposition": null,
+        "kind": "RECONCILE",
+        "next": null,
+        "operation": "EMAIL_VERIFICATION_SUBMIT",
+        "settledFact": "RECONCILIATION_COMPLETED",
+        "settlements": 1
+      }
+    ]
+  },
+  "source": {
+    "controlKnobs": {
+      "fixtureLoginBeforeVerify": false,
+      "fixturePendingLoginLink": false,
+      "fixtureVerifyRedirectOrigin": "https://elsewhere.veriflow.test",
+      "workerEmailVerificationMaxPolls": null
+    },
+    "driverExit": 0,
+    "elapsedSeconds": 28,
+    "harnessCommit": "0000000000000000000000000000000000000000",
+    "images": {
+      "app": "sha256:339e3bcfbac9b588d575a12368cfcf68d32b421a4b9b409267aabfb151239679",
+      "fixture": "sha256:b15b5fbe669d2404ac89923a04c4327c813cd704c6b5b7e3db3e71b08b885224",
+      "worker": "sha256:4f031845d7e79dfdfce150e892d245e32e1110606f0213c52c85cf8d97b02120"
+    },
+    "mailScenario": "normal",
+    "namespace": "elkf22909ce",
+    "observerExit": 0,
+    "sourceCommit": "0000000000000000000000000000000000000000"
+  },
+  "variant": "uncertain"
+}

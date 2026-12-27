@@ -1,0 +1,73 @@
+{
+  "kind": "playwright_steps",
+  "retryPolicy": {
+    "retryableErrorTypes": ["timeout", "network", "rate_limited"],
+    "nonRetryableErrorTypes": ["captcha", "auth", "validation"]
+  },
+  "steps": [
+    {
+      "action": "goto",
+      "url": "{{siteUrl}}"
+    },
+    {
+      "action": "manualReviewIfSelector",
+      "selector": ".captcha",
+      "message": "CAPTCHA detected; operator review required",
+      "timeoutMs": 1000,
+      "errorType": "captcha"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#profile-link",
+      "timeoutMs": 10000
+    },
+    {
+      "action": "fill",
+      "selector": "#profile-name",
+      "value": "{{profileName}}"
+    },
+    {
+      "action": "extractAttribute",
+      "selector": "#profile-link",
+      "attribute": "href",
+      "saveAs": "profileUrl"
+    },
+    {
+      "action": "fill",
+      "selector": "#profile-description",
+      "value": "{{description}}"
+    },
+    {
+      "action": "setHtml",
+      "selector": "[contenteditable=true]",
+      "value": "{{linkHtml}}"
+    },
+    {
+      "action": "click",
+      "selector": "#publish"
+    },
+    {
+      "action": "waitForURL",
+      "value": "/profile/",
+      "timeoutMs": 15000
+    },
+    {
+      "action": "assertPageContains",
+      "value": "{{anchor}}"
+    },
+    {
+      "action": "extractAttribute",
+      "selector": "#placed-link",
+      "attribute": "href",
+      "saveAs": "placedUrl"
+    },
+    {
+      "action": "screenshot",
+      "name": "after-placement"
+    }
+  ],
+  "success": {
+    "profileUrl": "{{profileUrl}}",
+    "placedUrl": "{{placedUrl}}"
+  }
+}

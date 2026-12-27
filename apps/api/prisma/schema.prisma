@@ -1,0 +1,4095 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  operator
+  viewer
+}
+
+enum ProjectStatus {
+  draft
+  planning
+  awaiting_approval
+  queued
+  running
+  paused
+  stopped
+  completed
+  manual_review
+  insufficient_sites
+}
+
+enum ProjectRunStatus {
+  planning
+  awaiting_approval
+  queued
+  running
+  paused
+  stopped
+  completed
+  manual_review
+  insufficient_sites
+}
+
+enum ProjectRunExecutionOwner {
+  legacy
+  vnext
+  crowd
+}
+
+enum ProjectRunSelectionOutcome {
+  selected
+  rejected
+}
+
+enum SiteStatus {
+  candidate
+  active
+  placement_only
+  inactive
+  broken
+  manual_review
+  blocked_for_project
+  archived
+}
+
+enum ExecutorType {
+  playwright
+  cms_api
+  legacy
+  manual
+}
+
+enum JobStatus {
+  queued
+  running
+  succeeded
+  failed
+  retrying
+  manual_review
+  dead_letter
+  cancelled
+}
+
+enum JobPurpose {
+  production_placement
+  scenario_smoke
+  site_check
+  candidate_test
+  learning
+  registration_probe
+  authenticated_mapping
+  authenticated_placement
+  cms_publication_canary
+  crowd_forum_placement
+}
+
+// Phase 1 parallel platform pipeline. These enums and tables deliberately do
+// not replace the legacy Site/Job lifecycle.
+enum PlatformRunStatus {
+  DISCOVERED
+  ANALYZING
+  NOT_ELIGIBLE
+  AUTOMATION_NOT_ALLOWED
+  ELIGIBLE
+  EXACT_ADAPTER_FOUND
+  FAMILY_ADAPTER_FOUND
+  ADAPTER_CANDIDATE
+  ADAPTER_TESTING
+  ADAPTER_READY
+  REGISTRATION_RUNNING
+  REGISTERED
+  EMAIL_VERIFICATION_PENDING
+  EMAIL_VERIFIED
+  CLEAN_LOGIN_RUNNING
+  CLEAN_LOGIN_OK
+  PLACEMENT_RUNNING
+  PLACEMENT_SUBMITTED
+  PENDING_MODERATION
+  PUBLIC_VERIFICATION_RUNNING
+  REGISTRATION_COMPLETE
+  ACCOUNT_PROVEN
+  READONLY_DISCOVERY_COMPLETE
+  LIVE
+  HUMAN_REQUIRED
+  FAILED
+  QUARANTINED
+}
+
+enum PlatformFailureCode {
+  REGISTRATION_PAGE_NOT_FOUND
+  REGISTRATION_FORM_NOT_FOUND
+  REGISTRATION_REJECTED
+  EMAIL_TIMEOUT
+  VERIFICATION_LINK_INVALID
+  LOGIN_PAGE_NOT_FOUND
+  LOGIN_FAILED
+  PROFILE_EDITOR_NOT_FOUND
+  PLACEMENT_FORM_NOT_FOUND
+  PLACEMENT_REJECTED
+  PUBLIC_PAGE_NOT_FOUND
+  CAPTCHA_REQUIRED
+  PHONE_VERIFICATION_REQUIRED
+  TWO_FACTOR_REQUIRED
+  PAYMENT_REQUIRED
+  MANUAL_MODERATION
+  ADAPTER_BROKEN
+  BUDGET_EXCEEDED
+  TIMEOUT
+  UNKNOWN
+}
+
+/// Phase 10A is a discovery lifecycle only. It is intentionally separate from
+/// PlatformRun so an incomplete contract never becomes an executable run.
+enum PlatformContractCompletionStatus {
+  MISSING_LOGIN_EVIDENCE
+  MISSING_PLACEMENT_SURFACE
+  MISSING_PLACEMENT_ASSERTION
+  MISSING_PUBLIC_VERIFICATION
+  DISCOVERY_READY
+  DISCOVERY_IN_PROGRESS
+  DISCOVERY_NEEDS_REVIEW
+  CONTRACT_COMPLETION_READY
+  HUMAN_REQUIRED
+  BLOCKED_POLICY
+}
+
+enum PlatformDiscoveryMode {
+  authenticated_read_only
+  unauthenticated_verification
+}
+
+/// Phase 11: independent discovery units. These values classify evidence
+/// acquisition only; none of them authorizes browser or production execution.
+enum PlatformDiscoveryType {
+  LOGIN_FORM
+  LOGIN_MUTATION
+  PLACEMENT_SURFACE
+  PUBLIC_VERIFICATION
+  PROFILE_SURFACE
+  API_SURFACE
+}
+
+enum PlatformDiscoveryFactoryStatus {
+  READY_FOR_DISCOVERY
+  LOGIN_DISCOVERY
+  PLACEMENT_DISCOVERY
+  PUBLIC_DISCOVERY
+  AI_COMPLETION
+  REVIEW
+  CANARY
+  BLOCKED
+}
+
+enum DiscoveryFactoryBatchStatus {
+  PREPARED_NOT_APPROVED
+  APPROVED
+  STARTED
+  COMPLETED
+  BLOCKED
+  CANCELLED
+}
+
+enum LoginEntrypointEvidenceKind {
+  LOGIN_ENTRYPOINT_LINK
+  LOGIN_FORM_ENTRYPOINT
+  ACCOUNT_ACCESS_LINK
+  EXTERNAL_SSO_LINK
+  REGISTRATION_LINK
+  AMBIGUOUS_AUTH_LINK
+}
+
+enum EvidenceQualificationVerdict {
+  ACCEPTED
+  REJECTED
+}
+
+enum HttpLoginAcquisitionPlanStatus {
+  HTTP_ACQUISITION_PREPARED_NOT_APPROVED
+  BLOCKED
+  CANCELLED
+}
+
+enum PlatformPlacementSurface {
+  PROFILE_BIO
+  WEBSITE_FIELD
+  SOCIAL_LINK
+  PUBLIC_NOTE
+  DIRECTORY_LISTING
+  FORUM_PROFILE
+  PORTFOLIO_ITEM
+  BUSINESS_PROFILE
+  NO_SUPPORTED_SURFACE
+}
+
+enum PlatformDiscoveryPlanStatus {
+  DISCOVERY_PREPARED_NOT_APPROVED
+  DISCOVERY_APPROVED
+  CANCELLED
+}
+
+enum PlatformDiscoveryApprovalStatus {
+  APPROVED
+  APPROVED_NOT_STARTED
+  EXPIRED
+  REVOKED
+  CONSUMED
+}
+
+enum LoginMutationEnvelopeStatus {
+  NEEDS_REVIEW
+  REVIEWED
+  REVOKED
+}
+
+enum AnonymousLoginFormObservationPlanStatus {
+  OBSERVATION_PREPARED_NOT_APPROVED
+  OBSERVATION_APPROVED
+  CANCELLED
+}
+
+enum AnonymousLoginFormEvidenceKind {
+  LOGIN_FORM
+  LOGIN_FORM_METHOD
+  LOGIN_FORM_ACTION
+  LOGIN_FIELD_USERNAME
+  LOGIN_FIELD_PASSWORD
+  LOGIN_SUBMIT_TARGET
+  LOGIN_REDIRECT_CANDIDATE
+  CAPTCHA_MARKER
+  MFA_MARKER
+  HUMAN_GATE
+}
+
+enum AnonymousLoginFormObservationApprovalStatus {
+  APPROVED_NOT_STARTED
+  EXPIRED
+  CONSUMED
+  REVOKED
+}
+
+enum AnonymousLoginFormObservationRunStatus {
+  STARTING
+  COMPLETED_USEFUL
+  COMPLETED_INSUFFICIENT
+  COMPLETED_DEGRADED_STATIC
+  BLOCKED_EXTERNAL_NAVIGATION
+  BLOCKED_MUTATION
+  CLIENT_RENDERED_FORM_REQUIRES_EXTERNAL_SCRIPT
+  CAPTCHA_OR_BOT_WALL
+  ARTIFACT_INCOMPLETE
+  BLOCKED_SECURITY
+  HUMAN_REQUIRED
+  TIME_BUDGET_EXCEEDED
+  COST_BUDGET_EXCEEDED
+  FAILED_RUNTIME
+}
+
+enum PlatformDiscoveryRunStatus {
+  APPROVED_NOT_STARTED
+  STARTING
+  CLEAN_LOGIN
+  AUTHENTICATED_INSPECTION
+  COMPLETED_USEFUL
+  COMPLETED_INSUFFICIENT
+  BLOCKED_SECURITY
+  HUMAN_REQUIRED
+  TIME_BUDGET_EXCEEDED
+  FAILED_RUNTIME
+}
+
+enum AdapterType {
+  exact
+  family
+  generated
+  manual
+}
+
+enum AdapterStatus {
+  candidate
+  canary
+  production
+  degraded
+  quarantined
+}
+
+enum AdapterDraftStatus {
+  draft
+  invalid
+  needs_review
+  approved_for_sandbox
+  rejected
+}
+
+enum VNextAdapterCandidateDraftStatus {
+  GENERATING
+  DRAFT
+  STATIC_VALIDATED
+  INVALID
+  REJECTED
+  CANARY_ELIGIBLE
+}
+
+/// Durable controller state for one domain in a project. The journey owns
+/// stage selection only; Site Laboratory, candidate generation and the
+/// conveyor remain the existing executors.
+enum DomainJourneyStatus {
+  DISCOVERY_REQUIRED
+  RESEARCH_QUEUED
+  CANDIDATE_READY
+  EXECUTION_QUEUED
+  VERIFIED_PUBLIC
+  STOPPED
+}
+
+enum AdapterDraftReviewVerdict {
+  usable_for_local_fixture
+  needs_enrichment
+  insufficient_information
+  unsafe
+  irrelevant_candidate
+}
+
+enum AdapterDraftSandboxStatus {
+  passed
+  failed_schema
+  failed_selector
+  failed_assertion
+  blocked_human_gate
+  blocked_security
+  runtime_error
+}
+
+enum AiSyntheticSandboxFamily {
+  registration
+  magic_link
+  placement
+}
+
+enum AiSyntheticSandboxStatus {
+  needs_review
+  approved
+  passed
+  failed_selector
+  failed_assertion
+  blocked_human_gate
+  blocked_security
+  runtime_error
+}
+
+// Operator lifecycle for the adapter factory. It deliberately does not reuse
+// SiteStatus and cannot make a Site executable by itself.
+enum AdapterFactoryCandidateStatus {
+  UNANALYZED
+  ENRICHMENT_QUEUED
+  ENRICHING
+  ENRICHMENT_USEFUL
+  ENRICHMENT_INSUFFICIENT
+  BROWSER_REVIEW_REQUIRED
+  AI_DRAFT_QUEUED
+  AI_DRAFTING
+  AI_NEEDS_REVIEW
+  AI_INVALID
+  SANDBOX_ELIGIBLE
+  SANDBOX_QUEUED
+  SANDBOX_PASSED
+  SANDBOX_FAILED
+  ADAPTER_REVIEW
+  READY_FOR_CANARY
+  HUMAN_REQUIRED
+  REJECTED
+  PRODUCTION_CANARY
+  PRODUCTION
+  DEGRADED
+  QUARANTINED
+}
+
+enum AdapterFactoryCostStage {
+  fingerprint
+  http_enrichment
+  browser_enrichment
+  ai_classification
+  ai_draft
+  ai_repair
+  local_sandbox
+  human_review
+  production_canary
+  maintenance
+}
+
+enum AdapterFactoryCostKind {
+  estimated
+  actual
+}
+
+enum AdapterFactoryBatchStatus {
+  preview
+  approved
+  running
+  planned
+  stopped
+  completed
+}
+
+enum AdapterFactoryBatchSiteStatus {
+  approved
+  running
+  enrichment_useful
+  enrichment_insufficient
+  human_required
+  rejected
+  transient_failure
+  stopped
+  skipped_budget
+}
+
+enum ResearchBatchStatus {
+  PENDING
+  RUNNING
+  STOPPED
+  COMPLETED
+}
+
+enum ResearchDomainWorkStatus {
+  PENDING
+  RUNNING
+  TERMINAL
+}
+
+enum ResearchTerminalStatus {
+  EVIDENCE_READY
+  AUTHENTICATED_DISCOVERY_REQUIRED
+  POLICY_REVIEW_REQUIRED
+  HUMAN_GATE
+  UNSUPPORTED_SITE
+  TECHNICAL_BLOCKER
+}
+
+enum AnonymousEnrichmentMode {
+  http
+  playwright
+}
+
+enum LegacyHistoryKind {
+  placement
+  error
+}
+
+enum LegacyImportStatus {
+  staged
+  imported
+  needs_mapping
+  rejected
+}
+
+enum LinkFormat {
+  plain_url
+  anchor_html
+  anchor_markdown
+  anchor_bbcode
+}
+
+enum FallbackAction {
+  none
+  plain_url
+  skip_site
+  manual_review
+}
+
+enum PublicLinkClass {
+  strict_dofollow
+  public_nofollow
+  non_indexable
+  blocked
+}
+
+enum ProjectPlacementPolicy {
+  strict_only
+  allow_placement_only
+}
+
+enum ProjectPlacementWorkflow {
+  direct
+  forum_approval
+}
+
+enum EmailStatus {
+  available
+  reserved
+  used
+  failed
+  disabled
+}
+
+enum SiteAccountCredentialStatus {
+  allocated
+  submitted
+  confirmed
+  invalid
+}
+
+enum RegistrationMailboxLeaseStatus {
+  active
+  expired
+  released
+}
+
+enum RegistrationMailboxLeaseReleaseReason {
+  registration_aborted
+  approval_denied
+  captcha_unavailable
+  pre_submit_failure
+  lease_expired
+  operator_release
+}
+
+enum ReportFormat {
+  xlsx
+  csv
+}
+
+enum SiteCheckStatus {
+  queued
+  running
+  succeeded
+  failed
+  retrying
+  manual_review
+  cancelled
+}
+
+enum SiteCheckTrigger {
+  manual
+  scheduled
+  error_signal
+}
+
+enum RepairRecommendation {
+  none
+  fix_selector
+  change_step
+  manual_review
+  disable_site
+  retry_later
+}
+
+enum RepairReviewStatus {
+  pending
+  approved
+  rejected
+  applied
+}
+
+enum SiteIntakeCandidateStatus {
+  added
+  duplicate
+  invalid
+  testing
+  passed
+  failed
+  manual_review
+  promoted
+}
+
+enum SiteIntakeTestStatus {
+  not_started
+  queued
+  running
+  passed
+  failed
+  manual_review
+}
+
+enum ResourceLeaseKind {
+  site
+  proxy
+  email
+}
+
+enum ResourceLeaseStatus {
+  active
+  released
+  expired
+}
+
+enum DiscoveryRunStatus {
+  draft
+  queued
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum DiscoveryCandidateStatus {
+  found
+  duplicate
+  excluded
+  technical_rejected
+  index_rejected
+  technical_passed
+  pending_ahrefs
+  ahrefs_checked
+  accepted
+  rejected
+  manual_review
+  intake_created
+}
+
+enum DiscoveryExclusionScope {
+  global
+  project
+}
+
+enum CrowdPlanRunStatus {
+  collecting
+  awaiting_approval
+  queued
+  running
+  pending_moderation
+  completed
+  cancelled
+  manual_review
+}
+
+enum CrowdPlacementPlanStatus {
+  collecting
+  drafted
+  awaiting_approval
+  approved
+  queue_pending
+  queued
+  running
+  pending_moderation
+  verified
+  failed
+  adapter_repair
+  removed
+  rejected
+  changes_requested
+  expired
+  revoked
+  cancelled
+  manual_review
+}
+
+enum CrowdOpportunityAction {
+  reply_existing
+  create_topic
+  skip
+  manual_review
+}
+
+enum CrowdOpportunityStatus {
+  candidate
+  eligible
+  rejected
+  selected
+  stale
+}
+
+enum ForumApprovalDecision {
+  approved
+  rejected
+  changes_requested
+}
+
+enum CrowdVerificationStatus {
+  pending_moderation
+  public
+  missing
+  removed
+  manual_review
+}
+
+enum CrowdDispatchState {
+  blocked
+  ready
+  dispatching
+  dispatched
+  cancelled
+  dead_letter
+}
+
+model User {
+  id                               String                           @id @default(cuid())
+  email                            String                           @unique
+  passwordHash                     String
+  role                             UserRole                         @default(operator)
+  isActive                         Boolean                          @default(true)
+  totpSecret                       String?
+  totpSecretRef                    String?                          @unique
+  totpEnabled                      Boolean                          @default(false)
+  createdAt                        DateTime                         @default(now())
+  updatedAt                        DateTime                         @updatedAt
+  auditEvents                      AuditEvent[]
+  reports                          Report[]
+  discoveryRuns                    DiscoveryRun[]
+  discoveryExclusions              DiscoveryExclusion[]
+  sitePermissionEvidence           SitePermissionEvidence[]         @relation("SitePermissionEvidenceAppliedBy")
+  siteOnboardingReceipts           SiteOnboardingReceipt[]          @relation("SiteOnboardingReceiptCreatedBy")
+  siteOwnershipVerificationBatches SiteOwnershipVerificationBatch[] @relation("SiteOwnershipVerificationBatchCreatedBy")
+  cmsCanaryRuns                    CmsCanaryRun[]                   @relation("CmsCanaryRunCreatedBy")
+  startedProjectRuns               ProjectRun[]                     @relation("ProjectRunStartedBy")
+  crowdPlanRunsCreated             CrowdPlanRun[]                   @relation("CrowdPlanRunCreatedBy")
+  forumDraftRevisionsCreated       ForumDraftRevision[]             @relation("ForumDraftRevisionCreatedBy")
+  forumApprovals                   ForumApproval[]                  @relation("ForumApprovalOperator")
+  productionCleanLoginApprovals    ProductionCleanLoginApproval[]   @relation("ProductionCleanLoginApprovalOperator")
+  accountRecoveryReauthorizations  AccountRecoveryReauthorization[] @relation("AccountRecoveryReauthorizationApprover")
+  accountActivationAuthorizations  AccountActivationAuthorization[] @relation("AccountActivationAuthorizationApprover")
+  productionFullFlowApprovals      ProductionFullFlowApproval[]     @relation("ProductionFullFlowApprovalOperator")
+  loginMutationReviewApprovals     LoginMutationReviewApproval[]    @relation("LoginMutationReviewApprovalOperator")
+  placementConveyors               PlacementConveyor[]                @relation("PlacementConveyorCreatedBy")
+  approvedAdapterFactoryBatches    AdapterFactoryBatch[]            @relation("AdapterFactoryBatchApprovedBy")
+  adapterFactoryBatchEvents        AdapterFactoryBatchEvent[]       @relation("AdapterFactoryBatchEventActor")
+  vnextAdapterApprovals            VNextAdapterApproval[]           @relation("VNextAdapterApprovalOperator")
+  vnextAdapterRevocations          VNextAdapterApproval[]           @relation("VNextAdapterRevocationOperator")
+}
+
+model Project {
+  id                  String                   @id @default(cuid())
+  number              String                   @unique
+  targetUrl           String
+  requiredLinks       Int
+  maxBudgetUsd        Decimal                  @default(0.26) @db.Decimal(12, 6)
+  placementPolicy     ProjectPlacementPolicy   @default(allow_placement_only)
+  placementWorkflow   ProjectPlacementWorkflow @default(direct)
+  priority            Int                      @default(0)
+  status              ProjectStatus            @default(draft)
+  notes               String?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  startedAt           DateTime?
+  stoppedAt           DateTime?
+  targetLinks         TargetLink[]
+  stopLists           StopList[]
+  jobs                Job[]
+  placements          Placement[]
+  errors              ErrorRecord[]
+  reports             Report[]
+  resourceLeases      ResourceLease[]
+  discoveryExclusions DiscoveryExclusion[]
+  discoveryRuns       DiscoveryRun[]
+  runs                ProjectRun[]
+  placementPools      PlacementPool[]
+  crowdPlanRuns       CrowdPlanRun[]
+  crowdPlacementPlans CrowdPlacementPlan[]
+}
+
+model ProjectRun {
+  id                  String                        @id @default(cuid())
+  projectId           String
+  sequence            Int
+  status              ProjectRunStatus              @default(queued)
+  executionOwner      ProjectRunExecutionOwner       @default(legacy)
+  executionAdmittedAt DateTime?
+  executionReconciledAt DateTime?
+  budgetMaxUsd        Decimal                       @default(0) @db.Decimal(12, 6)
+  domainPlan          Json?
+  domainPlanHash      String?                       @unique
+  placementPoolId     String?
+  placementPool       PlacementPool?                @relation(fields: [placementPoolId], references: [id], onDelete: Restrict)
+  startedById         String?
+  startedAt           DateTime                      @default(now())
+  pausedAt            DateTime?
+  stoppedAt           DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime                      @default(now())
+  updatedAt           DateTime                      @updatedAt
+  project             Project                       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  startedBy           User?                         @relation("ProjectRunStartedBy", fields: [startedById], references: [id], onDelete: SetNull)
+  jobs                Job[]
+  placementConveyors  PlacementConveyor[]
+  selectionDecisions  ProjectRunSelectionDecision[]
+  adapterFactoryBatches AdapterFactoryBatch[]
+  crowdPlanRuns       CrowdPlanRun[]
+  crowdPlacementPlans CrowdPlacementPlan[]
+
+  @@unique([projectId, sequence])
+  @@index([projectId, status])
+  @@index([executionOwner, status, executionReconciledAt])
+  @@index([startedById])
+  @@index([placementPoolId])
+}
+
+/// Durable selection owner. Execution remains owned by canonical ProjectRun.
+model PlacementPool {
+  id               String   @id @default(cuid())
+  projectId        String
+  idempotencyKey   String   @unique
+  requestHash      String
+  status           String   @default("RUNNING")
+  config           Json
+  candidates       Json
+  examined         Json
+  pendingPlan      Json?
+  successCount     Int      @default(0)
+  allocatedUsd     Decimal  @default(0) @db.Decimal(12, 6)
+  lastReason       String?
+  leaseToken       String?
+  leaseUntil       DateTime?
+  nextRunAt        DateTime @default(now())
+  deadlineAt       DateTime
+  startedById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  runs             ProjectRun[]
+
+  @@index([status, nextRunAt])
+  @@index([projectId, createdAt])
+}
+
+model ProjectRunSelectionDecision {
+  id           String                     @id @default(cuid())
+  projectRunId String
+  siteId       String?
+  outcome      ProjectRunSelectionOutcome
+  reason       String?
+  details      Json?
+  createdAt    DateTime                   @default(now())
+  projectRun   ProjectRun                 @relation(fields: [projectRunId], references: [id], onDelete: Cascade)
+  site         Site?                      @relation(fields: [siteId], references: [id], onDelete: SetNull)
+
+  @@unique([projectRunId, siteId])
+  @@index([projectRunId, outcome])
+  @@index([siteId])
+}
+
+model TargetLink {
+  id                  String               @id @default(cuid())
+  projectId           String
+  position            Int                  @default(0)
+  url                 String
+  anchor              String?
+  description         String?
+  linkFormat          LinkFormat           @default(plain_url)
+  createdAt           DateTime             @default(now())
+  project             Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  jobs                Job[]
+  crowdPlacementPlans CrowdPlacementPlan[]
+  placementConveyors  PlacementConveyor[]
+  placementMutationIntents PlacementMutationIntent[]
+
+  @@unique([projectId, position])
+}
+
+model Site {
+  id                    String                        @id @default(cuid())
+  url                   String
+  domain                String                        @unique
+  status                SiteStatus                    @default(candidate)
+  notes                 String?
+  supportsAnchor        Boolean                       @default(false)
+  supportsDescription   Boolean                       @default(false)
+  requiresEmail         Boolean                       @default(false)
+  requiresCaptcha       Boolean                       @default(false)
+  requiresProxy         Boolean                       @default(false)
+  automationAllowed     Boolean                       @default(false)
+  publicLinkClass       PublicLinkClass?
+  publicLinkReason      String?
+  publicLinkVerifiedAt  DateTime?
+  publicLinkSourceJobId String?
+  publicLinkSourceJob   Job?                          @relation("SitePublicLinkEvidenceJob", fields: [publicLinkSourceJobId], references: [id], onDelete: SetNull)
+  permissionSource      String?
+  executorType          ExecutorType                  @default(playwright)
+  priority              Int                           @default(0)
+  errorStreak           Int                           @default(0)
+  disabledUntil         DateTime?
+  lastCheckedAt         DateTime?
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+  scenarios             SiteScenario[]
+  statusHistory         SiteStatusHistory[]
+  metrics               SiteMetrics?
+  checkRuns             SiteCheckRun[]
+  intakeCandidates      SiteIntakeCandidate[]
+  jobs                  Job[]
+  placements            Placement[]
+  errors                ErrorRecord[]
+  resourceLeases        ResourceLease[]
+  permissionEvidence    SitePermissionEvidence[]
+  publishingCredentials SitePublishingCredential[]
+  accountCredentials    SiteAccountCredential[]
+  registrationMailboxLeases RegistrationMailboxLease[]
+  productionCleanLoginApprovals ProductionCleanLoginApproval[]
+  productionFullFlowApprovals   ProductionFullFlowApproval[]
+  cmsCanaryRunItems     CmsCanaryRunItem[]
+  observations          SiteObservation[]
+  projectRunDecisions   ProjectRunSelectionDecision[]
+  crowdPlacementPlans   CrowdPlacementPlan[]
+  platformRuns          PlatformRun[]
+  platformAccounts      PlatformAccount[]
+  adapterDrafts         AdapterDraft[]
+  vnextAdapterCandidateDrafts VNextAdapterCandidateDraft[]
+  anonymousEnrichments  AnonymousSiteEnrichment[]
+  browserObservations   BrowserSiteObservation[]
+  adapterFactoryCandidate AdapterFactoryCandidate?
+  adapterFactoryCostEvents AdapterFactoryCostEvent[]
+  adapterFactoryBatchSites AdapterFactoryBatchSite[]
+  researchBatchResults      ResearchBatchDomainResult[]
+  contractCompletions    PlatformContractCompletion[]
+  discoveryPlans         PlatformDiscoveryPlan[]
+  discoveryRuns          PlatformDiscoveryRun[]
+  anonymousLoginFormObservationPlans AnonymousLoginFormObservationPlan[]
+  discoveryFactoryRecords PlatformDiscoveryFactoryRecord[]
+  loginEntrypointEvidence LoginEntrypointEvidence[]
+  registrationMailReservationReceipts RegistrationMailReservationReceipt[]
+  placementConveyorAttempts PlacementConveyorAttempt[]
+  placementMutationIntents PlacementMutationIntent[]
+
+  @@index([status, publicLinkClass])
+}
+
+/// Append-only, evidence-accounted discovery ledger. Phase 11 only adds the
+/// schema; its dashboard is a DB-only projection and creates no records.
+model PlatformDiscoveryFactoryRecord {
+  id                    String                         @id @default(cuid())
+  siteId                String
+  discoveryType         PlatformDiscoveryType
+  status                PlatformDiscoveryFactoryStatus @default(READY_FOR_DISCOVERY)
+  idempotencyKey        String                         @unique
+  estimatedCostUsd      Decimal                        @default(0) @db.Decimal(12, 6)
+  actualCostUsd         Decimal                        @default(0) @db.Decimal(12, 6)
+  utilityScore          Float                          @default(0)
+  evidenceCount         Int                            @default(0)
+  coverageBefore        Json                           @default("{}")
+  coverageAfter         Json                           @default("{}")
+  evidenceReferences    Json                           @default("[]")
+  blockedReason         String?
+  createdAt             DateTime                       @default(now())
+  completedAt           DateTime?
+  site                  Site                           @relation(fields: [siteId], references: [id], onDelete: Restrict)
+
+  @@index([siteId, discoveryType, createdAt])
+  @@index([status, utilityScore])
+}
+
+/// Immutable, unapproved pilot plan. This row is planning metadata only and
+/// has no start operation or relationship to credentials/accounts/jobs.
+model DiscoveryFactoryBatch {
+  id                   String                      @id @default(cuid())
+  discoveryType        PlatformDiscoveryType
+  candidateIds         Json
+  candidateUrls        Json
+  releaseSha           String
+  networkPolicyVersion String
+  networkPolicyHash    String
+  extractorVersion     String
+  perSiteLimits        Json
+  totalBudgetUsd       Decimal                     @db.Decimal(12, 6)
+  concurrency          Int
+  retries              Int                         @default(0)
+  status               DiscoveryFactoryBatchStatus @default(PREPARED_NOT_APPROVED)
+  batchHash            String                      @unique
+  createdAt            DateTime                    @default(now())
+
+  @@index([discoveryType, status, createdAt])
+}
+
+/// Append-only, sanitized login-entrypoint evidence. Phase 11C persists this
+/// only after a separately approved HTTP acquisition; no page body is stored.
+model LoginEntrypointEvidence {
+  id                String                     @id @default(cuid())
+  siteId            String
+  kind              LoginEntrypointEvidenceKind
+  sourceUrl         String
+  targetUrl         String
+  normalizedHost    String
+  normalizedPath    String
+  sanitizedLabel    String?
+  rel               String?
+  role              String?
+  evidenceHash      String                     @unique
+  extractionVersion String
+  observedAt        DateTime                   @default(now())
+  createdAt         DateTime                   @default(now())
+  site              Site                       @relation(fields: [siteId], references: [id], onDelete: Restrict)
+
+  @@index([siteId, kind, observedAt])
+}
+
+/// Immutable HTTP-only plan. There is intentionally no runner in Phase 11C.
+model HttpLoginAcquisitionPlan {
+  id               String                              @id @default(cuid())
+  candidateIds     Json
+  candidateUrls    Json
+  scope            Json                                @default("{}")
+  releaseSha       String
+  maxPagesPerSite  Int
+  maxRequestsTotal Int
+  maxCostPerSite   Decimal                             @db.Decimal(12, 6)
+  maxCostTotal     Decimal                             @db.Decimal(12, 6)
+  concurrency      Int
+  retries          Int
+  status           HttpLoginAcquisitionPlanStatus      @default(HTTP_ACQUISITION_PREPARED_NOT_APPROVED)
+  planHash         String                              @unique
+  createdAt        DateTime                            @default(now())
+
+  @@index([status, createdAt])
+}
+
+// AI proposals remain review-only. They are deliberately not Adapter or
+// AdapterVersion records and cannot be selected by the execution resolver.
+model AdapterDraft {
+  id                       String             @id @default(cuid())
+  siteId                   String
+  sourceFingerprintVersion Int
+  idempotencyKey           String             @unique
+  model                    String
+  promptVersion            String
+  proposedContract         Json
+  proposedDsl              Json
+  confidence               Float
+  assumptions              Json
+  missingInformation       Json
+  humanGates               Json
+  schemaValidation         Json
+  securityValidation       Json
+  inputTokens              Int                @default(0)
+  outputTokens             Int                @default(0)
+  estimatedCostUsd         Decimal            @default(0) @db.Decimal(12, 6)
+  modelConfidence          Float              @default(0)
+  evidenceCoverage         Float              @default(0)
+  validationScore          Float              @default(0)
+  finalConfidence          Float              @default(0)
+  enrichment               Json?
+  enrichmentHash           String?
+  providerRequestId        String?
+  providerClientRequestId  String?
+  providerDurationMs       Int?
+  qualityMetrics           Json?
+  status                   AdapterDraftStatus @default(needs_review)
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  site                     Site               @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  reviews                  AdapterDraftReview[]
+  sandboxResults           AdapterDraftSandboxResult[]
+  evidenceCatalogSnapshots AdapterDraftEvidenceCatalogSnapshot[]
+  adapterFactoryCostEvents  AdapterFactoryCostEvent[]
+
+  @@index([siteId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Pre-live VNext candidate built only from an accepted immutable evidence
+/// manifest. It is not an AdapterVersion, has no resolver binding and remains
+/// UNKNOWN until its immutable evidence-backed draft is selected by the
+/// canonical conveyor.
+model VNextAdapterCandidateDraft {
+  id                         String                           @id @default(cuid())
+  siteId                     String
+  acceptedEvidenceManifestId String
+  manifestHash               String
+  snapshotHash               String
+  attemptOrdinal             Int
+  idempotencyKey             String                           @unique
+  candidateRef               String                           @unique
+  promptVersion              String
+  model                      String
+  contract                   Json
+  validation                 Json
+  missingInformation         Json
+  inputTokens                Int                              @default(0)
+  outputTokens               Int                              @default(0)
+  estimatedCostUsd           Decimal                          @default(0) @db.Decimal(12, 6)
+  providerRequestId          String?
+  providerDurationMs         Int?
+  generationLeaseToken       String?
+  generationLeaseExpiresAt   DateTime?
+  status                     VNextAdapterCandidateDraftStatus @default(DRAFT)
+  createdAt                  DateTime                         @default(now())
+  updatedAt                  DateTime                         @updatedAt
+  site                       Site                             @relation(fields: [siteId], references: [id], onDelete: Restrict)
+
+  @@unique([acceptedEvidenceManifestId, manifestHash, snapshotHash, promptVersion, attemptOrdinal])
+  @@index([siteId, status, createdAt])
+  @@index([status, generationLeaseExpiresAt])
+}
+
+model DomainJourney {
+  id           String              @id @default(cuid())
+  projectId    String
+  targetLinkId String
+  siteId       String
+  status       DomainJourneyStatus @default(DISCOVERY_REQUIRED)
+  candidateId  String?
+  runId        String?
+  failureCode  String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@unique([projectId, targetLinkId, siteId])
+  @@index([status, updatedAt])
+  @@index([projectId, status])
+}
+
+/// Immutable sanitized catalog used to materialize a browser-evidence draft.
+/// Sandbox code must consume this snapshot instead of reconstructing parent
+/// aggregate observations.
+model AdapterDraftEvidenceCatalogSnapshot {
+  id                             String      @id @default(cuid())
+  draftId                        String
+  sourceBrowserSiteObservationId String
+  sourcePageObservationIds       String[]
+  sourceCheckpointIds            String[]
+  catalogSchemaVersion           String
+  evidenceItems                  Json
+  evidenceHashes                 String[]
+  observedUrls                   String[]
+  catalogHash                    String
+  materializationHash            String
+  createdAt                      DateTime    @default(now())
+  draft                          AdapterDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@unique([draftId, catalogHash])
+  @@index([sourceBrowserSiteObservationId, createdAt])
+}
+
+model AdapterDraftReview {
+  id                   String                    @id @default(cuid())
+  draftId              String
+  reviewer             String
+  verdict              AdapterDraftReviewVerdict
+  fieldIssues          Json
+  missingInformation   Json
+  securityIssues       Json
+  suggestedCorrections Json
+  promptVersion        String
+  modelComparison      Json?
+  reviewedAt           DateTime                  @default(now())
+  draft                AdapterDraft              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@index([draftId, reviewedAt])
+  @@index([verdict, reviewedAt])
+}
+
+model AdapterDraftSandboxResult {
+  id              String                    @id @default(cuid())
+  draftId         String
+  status          AdapterDraftSandboxStatus
+  actionResults   Json
+  screenshotPath  String?
+  tracePath       String?
+  finalUrl        String?
+  createdAt       DateTime                  @default(now())
+  draft           AdapterDraft              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  adapterFactoryCostEvents AdapterFactoryCostEvent[]
+
+  @@index([draftId, createdAt])
+}
+
+/// Phase 4E local-only proof records. These are not AdapterDrafts and cannot
+/// be selected by a resolver or execution queue.
+model AiSyntheticSandboxValidation {
+  id                 String                   @id @default(cuid())
+  /// Synthetic draft identity only; never references a production AdapterDraft.
+  sourceDraftId      String                   @unique
+  fixtureFamily      AiSyntheticSandboxFamily
+  fixtureId          String
+  model              String
+  promptVersion      String
+  evidence           Json
+  proposal           Json
+  materializedContract Json
+  evidenceCoverage   Float
+  finalConfidence    Float
+  actionCount        Int
+  aiCalls            Int                      @default(0)
+  estimatedCostUsd   Decimal                  @default(0) @db.Decimal(12, 6)
+  repairRequired     Boolean                  @default(false)
+  status             AiSyntheticSandboxStatus @default(needs_review)
+  actionTimeline     Json                     @default("[]")
+  diagnostics        Json                     @default("{}")
+  runtimeMs          Int?
+  screenshotPath     String?
+  tracePath          String?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  @@index([fixtureFamily, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Optional operator-owned metadata. Derived lifecycle remains the source of
+/// truth until an operator records a review disposition or pricing data.
+model AdapterFactoryCandidate {
+  id                     String                        @id @default(cuid())
+  siteId                 String                        @unique
+  status                 AdapterFactoryCandidateStatus @default(UNANALYZED)
+  blockers               Json                          @default("[]")
+  policyStatus           String                        @default("unknown")
+  readinessScore         Int                           @default(0)
+  readinessReasons       Json                          @default("[]")
+  exclusionReasons       Json                          @default("[]")
+  evidenceFreshness      String                        @default("none")
+  networkHealth          String                        @default("unknown")
+  recommendedMode        String                        @default("HTTP_LOW_CONFIDENCE")
+  readinessCalculatedAt  DateTime?
+  externalAdapterPriceUsd Decimal?                     @db.Decimal(12, 6)
+  internalReviewPriceUsd  Decimal?                     @db.Decimal(12, 6)
+  clientBillingPriceUsd   Decimal?                     @db.Decimal(12, 6)
+  notes                  String?
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  site                   Site                          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  costEvents             AdapterFactoryCostEvent[]
+
+  @@index([status, updatedAt])
+}
+
+/// Immutable accounting rows. No update/delete API is exposed for this model.
+model AdapterFactoryCostEvent {
+  id                 String                  @id @default(cuid())
+  siteId             String
+  candidateId        String?
+  draftId            String?
+  sandboxResultId    String?
+  adapterId          String?
+  runId              String?
+  batchId            String?
+  stage              AdapterFactoryCostStage
+  provider           String?
+  model              String?
+  inputTokens        Int                     @default(0)
+  outputTokens       Int                     @default(0)
+  browserSeconds     Int                     @default(0)
+  httpRequests       Int                     @default(0)
+  proxyCostUsd       Decimal                 @default(0) @db.Decimal(12, 6)
+  mailboxCostUsd     Decimal                 @default(0) @db.Decimal(12, 6)
+  captchaCostUsd     Decimal                 @default(0) @db.Decimal(12, 6)
+  humanReviewCostUsd Decimal?                @db.Decimal(12, 6)
+  amountUsd          Decimal                 @default(0) @db.Decimal(12, 6)
+  kind               AdapterFactoryCostKind
+  occurredAt         DateTime                @default(now())
+  idempotencyKey     String                  @unique
+  site               Site                    @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  candidate          AdapterFactoryCandidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  draft              AdapterDraft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
+  sandboxResult      AdapterDraftSandboxResult? @relation(fields: [sandboxResultId], references: [id], onDelete: SetNull)
+  adapter            Adapter?                @relation(fields: [adapterId], references: [id], onDelete: SetNull)
+  run                PlatformRun?            @relation(fields: [runId], references: [id], onDelete: SetNull)
+  batch              AdapterFactoryBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([siteId, occurredAt])
+  @@index([stage, occurredAt])
+  @@index([batchId, occurredAt])
+}
+
+/// Canonical reservation ledger for all billable provider/resource work.
+/// Rows are append-oriented state machines: RESERVED may become COMMITTED or
+/// RELEASED, and a reservation key can never be reused for another request.
+model BudgetLedgerEntry {
+  id                String   @id @default(cuid())
+  intentRef         String
+  runId             String?
+  cohortId          String?
+  mutationIntentId  String?
+  budgetScopeRef    String
+  operation         String
+  provider          String
+  ordinal           Int      @default(1)
+  policyVersion     String
+  reservationKey    String   @unique
+  status            String   @default("RESERVED")
+  budgetLimitUsd    Decimal  @db.Decimal(12, 6)
+  budgetScopeLimitUsd Decimal @db.Decimal(12, 6)
+  reservedUsd       Decimal  @db.Decimal(12, 6)
+  committedUsd      Decimal  @default(0) @db.Decimal(12, 6)
+  providerRequestId String?
+  inputTokens       Int      @default(0)
+  outputTokens      Int      @default(0)
+  usageReceipt      Json?
+  reservedAt        DateTime @default(now())
+  committedAt       DateTime?
+  releasedAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  writerId          String   @default("legacy:BudgetLedgerEntry")
+  sourceLane        String   @default("LEGACY")
+
+  @@unique([intentRef, operation, provider, ordinal])
+  @@index([intentRef, status])
+  @@index([budgetScopeRef, status])
+  @@index([status, reservedAt])
+}
+
+/// Future executions may persist an approved plan here. Phase 5A exposes
+/// preview only and therefore creates no batch rows.
+model AdapterFactoryBatch {
+  id                 String                    @id @default(cuid())
+  projectRunId       String?
+  status             AdapterFactoryBatchStatus @default(preview)
+  type               String                    @default("HTTP_ENRICHMENT_ONLY")
+  requestedLimit     Int
+  allowedStages      Json
+  filters            Json
+  maxBatchUsd        Decimal                   @db.Decimal(12, 6)
+  maxSiteUsd         Decimal                   @db.Decimal(12, 6)
+  concurrency        Int
+  maxHttpRequests    Int                       @default(40)
+  pageTimeoutMs      Int                       @default(8000)
+  maxTransientRetries Int                      @default(1)
+  maxBrowserSeconds   Int                      @default(0)
+  maxPagesPerSite     Int                      @default(0)
+  stopConditions     Json
+  preview            Json
+  approvedSiteIds    Json                      @default("[]")
+  approvedById       String?
+  approvedAt         DateTime?
+  startedAt          DateTime?
+  finishedAt         DateTime?
+  stopRequestedAt    DateTime?
+  approvalHash       String?                   @unique
+  idempotencyKey     String                    @unique
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  approvedBy         User?                     @relation("AdapterFactoryBatchApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  projectRun         ProjectRun?               @relation(fields: [projectRunId], references: [id], onDelete: Restrict)
+  costEvents         AdapterFactoryCostEvent[]
+  sites              AdapterFactoryBatchSite[]
+  events             AdapterFactoryBatchEvent[]
+
+  @@index([status, createdAt])
+  @@index([projectRunId])
+}
+
+/// Frozen site selection and outcome for one operator-approved HTTP-only batch.
+model AdapterFactoryBatchSite {
+  id                  String                         @id @default(cuid())
+  batchId             String
+  siteId              String
+  ordinal             Int
+  status              AdapterFactoryBatchSiteStatus  @default(approved)
+  riskReview          Json
+  result              Json?
+  enrichmentId        String?
+  requestsUsed        Int                            @default(0)
+  durationMs          Int                            @default(0)
+  actualCostUsd       Decimal                        @default(0) @db.Decimal(12, 6)
+  startedAt           DateTime?
+  finishedAt          DateTime?
+  createdAt           DateTime                       @default(now())
+  batch               AdapterFactoryBatch            @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  site                Site                           @relation(fields: [siteId], references: [id], onDelete: Restrict)
+
+  @@unique([batchId, siteId])
+  @@index([batchId, ordinal])
+  @@index([siteId, createdAt])
+}
+
+/// Append-only audit timeline. Payloads are structured and contain no page body,
+/// credential, cookie, token or raw HTML.
+model AdapterFactoryBatchEvent {
+  id          String              @id @default(cuid())
+  idempotencyKey String?          @unique
+  batchId     String
+  actorId     String?
+  eventType   String
+  payload     Json                @default("{}")
+  createdAt   DateTime            @default(now())
+  batch       AdapterFactoryBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  actor       User?               @relation("AdapterFactoryBatchEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([batchId, createdAt])
+}
+
+/// Durable, execution-free acquisition plan for exactly ten unknown domains.
+/// It owns budgets and resumable work state, but has no relation to approvals,
+/// accounts, adapters, platform runs, jobs, or placement records.
+model ResearchBatch {
+  id                          String                      @id @default(cuid())
+  status                      ResearchBatchStatus         @default(PENDING)
+  schemaVersion               String                      @default("research-batch-v1")
+  idempotencyKey              String                      @unique
+  selectionHash               String
+  concurrency                 Int                         @default(2)
+  maxHttpRequests             Int                         @default(60)
+  maxHttpRequestsPerDomain    Int                         @default(6)
+  maxBrowserRequests          Int                         @default(48)
+  maxBrowserRequestsPerDomain Int                         @default(12)
+  maxBrowserContexts          Int                         @default(4)
+  maxBrowserContextsPerDomain Int                         @default(1)
+  leaseSeconds                Int                         @default(120)
+  httpRequestsReserved        Int                         @default(0)
+  httpRequestsUsed            Int                         @default(0)
+  browserRequestsReserved     Int                         @default(0)
+  browserRequestsUsed         Int                         @default(0)
+  browserContextsReserved     Int                         @default(0)
+  browserContextsUsed         Int                         @default(0)
+  stopRequestedAt             DateTime?
+  startedAt                   DateTime?
+  finishedAt                  DateTime?
+  createdAt                   DateTime                    @default(now())
+  updatedAt                   DateTime                    @updatedAt
+  results                     ResearchBatchDomainResult[]
+  terminalObservationArtifacts TerminalReadonlyObservationArtifact[]
+
+  @@index([status, createdAt])
+}
+
+/// One independently resumable result. Terminal status and blocker metadata
+/// are deterministic; partial source records remain in the existing append-only
+/// HTTP/browser evidence stores.
+model ResearchBatchDomainResult {
+  id                      String                   @id @default(cuid())
+  batchId                 String
+  siteId                  String
+  ordinal                 Int
+  domain                  String
+  sourceUrl               String
+  workStatus              ResearchDomainWorkStatus @default(PENDING)
+  phase                   String                   @default("POLICY_PREFLIGHT")
+  terminalStatus          ResearchTerminalStatus?
+  blockerCode             String?
+  blockerDetail           Json?
+  selectionSnapshot       Json                     @default("{}")
+  httpEnrichmentId        String?
+  browserObservationId    String?
+  httpRequestsReserved    Int                      @default(0)
+  httpRequestsUsed        Int                      @default(0)
+  browserRequestsReserved Int                      @default(0)
+  browserRequestsUsed     Int                      @default(0)
+  browserContextsReserved Int                      @default(0)
+  browserContextsUsed     Int                      @default(0)
+  leaseOwner              String?
+  leaseExpiresAt          DateTime?
+  startedAt               DateTime?
+  finishedAt              DateTime?
+  resultHash              String?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  batch                   ResearchBatch            @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  site                    Site                     @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  evidencePackage         SiteEvidencePackage?
+  terminalObservationArtifact TerminalReadonlyObservationArtifact?
+
+  @@unique([batchId, domain])
+  @@unique([batchId, ordinal])
+  @@index([batchId, workStatus, ordinal])
+  @@index([siteId, createdAt])
+  @@index([leaseExpiresAt])
+}
+
+/// Immutable normalized output. Every fact in `facts` carries its source URL,
+/// evidence hash, acquisition mode, source record, and observation timestamp.
+model SiteEvidencePackage {
+  id             String                    @id @default(cuid())
+  resultId       String?                   @unique
+  acquisitionRunId String?
+  domain         String
+  schemaVersion  String                    @default("site-evidence-package-v1")
+  terminalStatus ResearchTerminalStatus
+  visitedUrls    Json                      @default("[]")
+  redirects      Json                      @default("[]")
+  facts          Json                      @default("[]")
+  provenance     Json                      @default("{}")
+  counters       Json                      @default("{}")
+  packageHash    String                    @unique
+  createdAt      DateTime                  @default(now())
+  result         ResearchBatchDomainResult? @relation(fields: [resultId], references: [id], onDelete: Restrict)
+  acquisitionRun EvidenceAcquisitionRun? @relation(fields: [acquisitionRunId], references: [id], onDelete: Restrict)
+  acquisitionStepRun EvidenceAcquisitionStepRun?
+  qualifications EvidenceQualification[] @relation("EvidenceQualificationPackage")
+  supersedingQualifications EvidenceQualification[] @relation("EvidenceQualificationSupersedingPackage")
+
+  @@index([domain, createdAt])
+  @@index([terminalStatus, createdAt])
+}
+
+/// Immutable, sanitized record of a safe terminal read-only observation that
+/// intentionally did not meet the EVIDENCE_READY package contract.
+model TerminalReadonlyObservationArtifact {
+  id                          String                    @id @default(cuid())
+  domain                      String
+  canonicalDomain             String
+  researchBatchId             String?
+  researchBatchDomainResultId String?                   @unique
+  sourceIdentity              String
+  terminalClassification      ResearchTerminalStatus
+  terminalReasonCode          String
+  schemaVersion               String                    @default("terminal-readonly-observation-artifact-v1")
+  observationVersion          String                    @default("research-batch-observation-v1")
+  startedAt                   DateTime
+  finishedAt                  DateTime
+  counters                    Json                      @default("{}")
+  requestedUrls               Json                      @default("[]")
+  successfulUrls              Json                      @default("[]")
+  failureSummaries            Json                      @default("[]")
+  policyMetadata              Json                      @default("{}")
+  authBoundaryMetadata        Json                      @default("{}")
+  partialFacts                Json                      @default("[]")
+  sanitizedObservations       Json                      @default("{}")
+  contentHashes               Json                      @default("{}")
+  provenance                  Json                      @default("{}")
+  artifactHash                String                    @unique
+  createdAt                   DateTime                  @default(now())
+  researchBatch               ResearchBatch?            @relation(fields: [researchBatchId], references: [id], onDelete: Restrict)
+  result                      ResearchBatchDomainResult? @relation(fields: [researchBatchDomainResultId], references: [id], onDelete: Restrict)
+
+  @@index([domain, createdAt])
+  @@index([terminalClassification, createdAt])
+  @@index([sourceIdentity])
+}
+
+/// Append-only, explicit validation decision for one immutable evidence package.
+/// Selection is never inferred from this table; an AcceptedEvidenceManifest names
+/// the exact accepted qualification identity it relies on.
+model EvidenceQualification {
+  id                    String                      @id @default(cuid())
+  packageId             String
+  packageHash           String
+  domain                String
+  verdict               EvidenceQualificationVerdict
+  reasonCode            String
+  reasonDetail          String?
+  extractorVersion      String
+  validatorRevision     String
+  sourceContentHash     String?
+  sourceIdentity        String?
+  supersedingPackageId  String?
+  supersedingPackageHash String?
+  runId                 String?
+  stepRunId             String?
+  provenanceVersion     String?
+  decisionProvenance    Json?
+  qualificationHash     String                      @unique
+  createdAt             DateTime                    @default(now())
+  package               SiteEvidencePackage         @relation("EvidenceQualificationPackage", fields: [packageId], references: [id], onDelete: Restrict)
+  supersedingPackage    SiteEvidencePackage?        @relation("EvidenceQualificationSupersedingPackage", fields: [supersedingPackageId], references: [id], onDelete: Restrict)
+  run                   EvidenceAcquisitionRun?     @relation(fields: [runId], references: [id], onDelete: Restrict)
+  stepRun               EvidenceAcquisitionStepRun? @relation(fields: [stepRunId], references: [id], onDelete: Restrict)
+
+  @@index([packageId, createdAt])
+  @@index([domain, createdAt])
+}
+
+/// Immutable authoritative selection. Package membership is a canonical JSON
+/// set containing the exact accepted qualification ids and hashes.
+model AcceptedEvidenceManifest {
+  id             String   @id @default(cuid())
+  domain         String
+  schemaVersion  String   @default("accepted-evidence-manifest-v1")
+  packages       Json
+  manifestHash   String   @unique
+  createdAt      DateTime @default(now())
+
+  @@index([domain, createdAt])
+}
+
+/// Immutable saved input. The runner never derives, edits, or expands a plan.
+model EvidenceAcquisitionPlanRecord {
+  id          String                   @id @default(cuid())
+  planHash    String                   @unique
+  domain      String
+  plan        Json
+  createdAt   DateTime                 @default(now())
+  runs        EvidenceAcquisitionRun[]
+
+  @@index([domain, createdAt])
+}
+
+/// Immutable exact-lineage provenance for one registration mailbox reservation.
+model RegistrationMailReservationReceipt {
+  id                     String   @id @default(cuid())
+  schemaVersion          String
+  domain                 String
+  manifestHash           String
+  authorityHash          String
+  snapshotHash           String
+  registrationPlanHash   String
+  siteId                 String
+  mailboxBindingHash     String
+  emailAccountId         String
+  recipientHash          String
+  executionOperationHash String
+  purposeRevision        String
+  policyRevision         String
+  freshnessAfter         DateTime
+  allowedHosts           Json
+  allowedHostsHash       String
+  expiresAt              DateTime
+  reservationHash        String   @unique
+  createdAt              DateTime @default(now())
+  lifecycle              RegistrationMailReservationLifecycle?
+  site                   Site     @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  emailAccount           EmailAccount @relation(fields: [emailAccountId], references: [id], onDelete: Restrict)
+
+  @@index([domain, registrationPlanHash, mailboxBindingHash])
+  @@index([executionOperationHash, expiresAt])
+}
+
+/// Mutable lifecycle only. Receipt provenance is immutable and cannot be edited through this row.
+model RegistrationMailReservationLifecycle {
+  id                     String   @id @default(cuid())
+  receiptId              String   @unique
+  executionOperationHash String
+  status                 String
+  brokerReservationId    String?  @unique
+  expiresAt              DateTime
+  consumedAt             DateTime?
+  cancelledAt            DateTime?
+  expiredAt              DateTime?
+  createdAt              DateTime @default(now())
+  receipt                RegistrationMailReservationReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+
+  @@index([executionOperationHash, status, expiresAt])
+}
+
+/// One bounded execution of an already immutable plan. Step runs and evidence
+/// are append-only; the parent run only receives its terminal summary.
+model EvidenceAcquisitionRun {
+  id          String                       @id @default(cuid())
+  planId      String
+  runKey      String                       @unique
+  status      String
+  startedAt   DateTime                     @default(now())
+  finishedAt  DateTime?
+  counters    Json                         @default("{}")
+  resultHash  String?
+  plan        EvidenceAcquisitionPlanRecord @relation(fields: [planId], references: [id], onDelete: Restrict)
+  steps       EvidenceAcquisitionStepRun[]
+  packages    SiteEvidencePackage[]
+  qualifications EvidenceQualification[]
+
+  @@index([planId, startedAt])
+}
+
+model EvidenceAcquisitionStepRun {
+  id          String                 @id @default(cuid())
+  runId       String
+  stepId      String
+  stepOrder   Int
+  stepType    String
+  stepIndex   Int
+  requestedUrl String
+  finalUrl    String?
+  startedAt   DateTime
+  finishedAt  DateTime
+  durationMs  Int
+  httpStatus  Int?
+  contentType String?
+  evidenceBytes Int                  @default(0)
+  contentHash String?
+  outcome     String
+  failureCode String?
+  source      String
+  evidencePackageId String?              @unique
+  provenance  Json                   @default("{}")
+  run         EvidenceAcquisitionRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  evidencePackage SiteEvidencePackage? @relation(fields: [evidencePackageId], references: [id], onDelete: Restrict)
+  qualifications EvidenceQualification[]
+
+  @@unique([runId, stepId, stepIndex])
+  @@index([runId, stepOrder, stepIndex])
+}
+
+/// Content-addressed source identity prevents duplicate packages on an
+/// identical replay while preserving a changed page as new immutable evidence.
+model EvidenceAcquisitionArtifact {
+  id              String              @id @default(cuid())
+  sourceIdentity  String
+  contentHash     String
+  packageId       String              @unique
+  createdAt       DateTime            @default(now())
+
+  @@unique([sourceIdentity, contentHash])
+}
+
+/// Immutable, execution-free output from the evidence-bound AI Reasoner.
+/// It is keyed by the exact Snapshot -> Draft -> Plan lineage and cannot be
+/// selected by the adapter resolver or any production execution path.
+model AiReasoningReport {
+  id                      String   @id @default(cuid())
+  reasoningKey            String   @unique
+  reportHash               String   @unique
+  domain                   String
+  snapshotHash             String
+  draftHash                String
+  planHash                 String
+  siteEvidencePackageHash  String
+  status                   String
+  promptVersion            String
+  model                    String
+  providerRequestId        String?
+  inputTokens              Int      @default(0)
+  outputTokens             Int      @default(0)
+  estimatedCostUsd         Decimal  @default(0) @db.Decimal(12, 6)
+  report                   Json
+  createdAt                DateTime @default(now())
+
+  @@index([domain, createdAt])
+  @@index([status, createdAt])
+  @@index([snapshotHash, draftHash, planHash])
+}
+
+/// Append-only, anonymous-only structural observations. It intentionally has
+/// no raw HTML, cookies, storage state, credentials or update timestamp.
+model AnonymousSiteEnrichment {
+  id                    String                  @id @default(cuid())
+  siteId                String
+  sourceUrl             String
+  observedAt            DateTime                @default(now())
+  mode                  AnonymousEnrichmentMode
+  finalUrl              String?
+  httpStatus            Int?
+  visitedUrls           Json                    @default("[]")
+  redirects             Json                    @default("[]")
+  pageSummaries         Json                    @default("[]")
+  redirectHosts         Json                    @default("[]")
+  title                 String?
+  frameworkHints        Json                    @default("[]")
+  observedEntrypoints   Json                    @default("{}")
+  observedTargets       Json                    @default("[]")
+  forms                 Json                    @default("[]")
+  buttons               Json                    @default("[]")
+  labels                Json                    @default("[]")
+  roles                 Json                    @default("[]")
+  placeholders          Json                    @default("[]")
+  captchaMarkers        Json                    @default("[]")
+  successMarkers        Json                    @default("[]")
+  placementSurfaces     Json                    @default("[]")
+  policyUncertain       Boolean                 @default(true)
+  blockedReason         String?
+  sanitizationVersion   String
+  contentHash           String
+  screenshotPath        String?
+  evidenceCount         Int                     @default(0)
+  httpCostUsd           Decimal                 @default(0) @db.Decimal(12, 6)
+  browserSeconds        Int                     @default(0)
+  requestCount          Int                     @default(0)
+  pagesAttempted        Int                     @default(0)
+  pagesSucceeded        Int                     @default(0)
+  durationMs            Int                     @default(0)
+  site                  Site                    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, observedAt])
+  @@index([mode, observedAt])
+  @@index([contentHash])
+}
+
+/// Append-only L1 anonymous browser observations. These records are strictly
+/// structural: no raw HTML, scripts, hidden values, cookies, storage state,
+/// account data or credentials are persisted.
+model BrowserSiteObservation {
+  id                    String   @id @default(cuid())
+  siteId                String
+  batchId               String?
+  sourceUrl             String
+  finalUrl              String?
+  mode                  String   @default("anonymous_browser")
+  observedAt            DateTime @default(now())
+  browserVersion        String?
+  pageStatus            Int?
+  redirectHosts         Json     @default("[]")
+  title                 String?
+  frameworkHints        Json     @default("[]")
+  observedEntrypoints   Json     @default("{}")
+  semanticTargets       Json     @default("[]")
+  forms                 Json     @default("[]")
+  inputs                Json     @default("[]")
+  buttons               Json     @default("[]")
+  roles                 Json     @default("[]")
+  labels                Json     @default("[]")
+  placeholders          Json     @default("[]")
+  captchaMarkers        Json     @default("[]")
+  botWallMarkers        Json     @default("[]")
+  assertionMarkers      Json     @default("[]")
+  evidence              Json     @default("[]")
+  hydrationDetected     Boolean  @default(false)
+  policyStatus          String   @default("unknown")
+  blockedReason         String?
+  screenshotPath        String?
+  tracePath             String?
+  traceStatus           String?
+  artifactIncomplete    Boolean  @default(false)
+  durationMs            Int      @default(0)
+  browserSeconds        Int      @default(0)
+  externalRequestCount  Int      @default(0)
+  blockedRequestCount   Int      @default(0)
+  initialCookieCount    Int      @default(0)
+  requestCount          Int      @default(0)
+  browserContexts       Int      @default(0)
+  contentHash           String
+  sanitizationVersion   String
+  site                  Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  pageObservations      BrowserPageObservation[]
+
+  @@index([siteId, observedAt])
+  @@index([batchId, observedAt])
+  @@index([contentHash])
+}
+
+/// Immutable result of one approved L1 page. The parent is an aggregate only;
+/// a timed-out page never erases another page's already persisted evidence.
+model BrowserPageObservation {
+  id                         String   @id @default(cuid())
+  browserSiteObservationId   String
+  approvedUrl                String
+  finalUrl                   String?
+  sequence                   Int
+  status                     String
+  httpStatus                 Int?
+  startedAt                  DateTime
+  completedAt                DateTime
+  navigationStartedAt        DateTime?
+  responseReceivedAt         DateTime?
+  domContentLoadedAt         DateTime?
+  hydrationStartedAt         DateTime?
+  hydrationCompletedAt       DateTime?
+  extractionStartedAt        DateTime?
+  extractionCompletedAt      DateTime?
+  screenshotStartedAt        DateTime?
+  screenshotCompletedAt      DateTime?
+  pageCleanupStartedAt       DateTime?
+  pageCleanupCompletedAt     DateTime?
+  navigationMs               Int      @default(0)
+  hydrationMs                Int      @default(0)
+  extractionMs               Int      @default(0)
+  artifactMs                 Int      @default(0)
+  persistenceMs              Int      @default(0)
+  cleanupMs                  Int      @default(0)
+  forms                      Json     @default("[]")
+  semanticTargets            Json     @default("[]")
+  typedEvidence              Json     @default("[]")
+  evidenceHash               String
+  captchaMarkers             Json     @default("[]")
+  botWallMarkers             Json     @default("[]")
+  humanGateMarkers           Json     @default("[]")
+  externalRequests           Int      @default(0)
+  blockedRequests            Int      @default(0)
+  screenshotPath             String?
+  screenshotSizeBytes        Int?
+  screenshotChecksum         String?
+  tracePath                  String?
+  traceDisposition           String   @default("context_trace_pending")
+  completedStages            String[] @default([])
+  timedOutStage              String?
+  partialEvidenceAvailable   Boolean  @default(false)
+  partialEvidenceCount       Int      @default(0)
+  extractionDisposition      String   @default("pending")
+  failureCategory            String?
+  failureDetail              String?
+  pageContentHash            String
+  sanitizationVersion        String
+  truncated                  Boolean  @default(false)
+  artifactIncomplete         Boolean  @default(false)
+  observation                BrowserSiteObservation @relation(fields: [browserSiteObservationId], references: [id], onDelete: Cascade)
+  evidenceCheckpoints        BrowserPageEvidenceCheckpoint[]
+
+  @@unique([browserSiteObservationId, sequence])
+  @@unique([browserSiteObservationId, approvedUrl])
+  @@index([browserSiteObservationId, completedAt])
+}
+
+/// Append-only bounded-stage telemetry. It stores hashes and counts only; page
+/// evidence remains on BrowserPageObservation and never includes raw HTML.
+model BrowserPageEvidenceCheckpoint {
+  id                         String   @id @default(cuid())
+  browserPageObservationId   String
+  stage                      String
+  status                     String
+  startedAt                  DateTime
+  completedAt                DateTime
+  durationMs                 Int      @default(0)
+  extractedCount             Int      @default(0)
+  truncated                  Boolean  @default(false)
+  timeout                    Boolean  @default(false)
+  sanitizedFailure           String?
+  evidenceHash               String
+  schemaVersion              String
+  createdAt                  DateTime @default(now())
+  pageObservation            BrowserPageObservation @relation(fields: [browserPageObservationId], references: [id], onDelete: Cascade)
+
+  @@unique([browserPageObservationId, stage])
+  @@index([browserPageObservationId, createdAt])
+}
+
+model SitePermissionEvidence {
+  id                   String                  @id @default(cuid())
+  siteId               String
+  evidenceType         String
+  evidenceReference    String
+  registrySource       String
+  registryDigest       String
+  registryRow          Int
+  scope                String[]                @default([])
+  documentHash         String?
+  validUntil           DateTime?
+  revokedAt            DateTime?
+  note                 String?
+  appliedByUserId      String?
+  writerId             String                  @default("legacy:SitePermissionEvidence")
+  sourceLane           String                  @default("LEGACY")
+  intentId             String?
+  runId                String?
+  cohortId             String?
+  policyVersion        String?
+  mutationIntentId     String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  site                 Site                    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  appliedBy            User?                   @relation("SitePermissionEvidenceAppliedBy", fields: [appliedByUserId], references: [id], onDelete: SetNull)
+  ownershipChallengeId String?                 @unique
+  ownershipChallenge   SiteOwnershipChallenge? @relation(fields: [ownershipChallengeId], references: [id], onDelete: Restrict)
+  jobs                 Job[]
+  cmsCanaryRunItems    CmsCanaryRunItem[]
+  forumApprovals       ForumApproval[]
+  placementConveyorAttempts PlacementConveyorAttempt[]
+
+  @@unique([siteId, registryDigest])
+  @@index([evidenceType, revokedAt, validUntil])
+}
+
+model SitePublishingCredential {
+  id                String             @id @default(cuid())
+  siteId            String
+  cmsFamily         String
+  authMethod        String
+  vaultRef          String
+  version           Int                @default(1)
+  apiBaseUrl        String?
+  status            String             @default("candidate")
+  lastProbeStatus   String?
+  lastProbeDetail   String?
+  lastProbedAt      DateTime?
+  note              String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  site              Site               @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  jobs              Job[]
+  cmsCanaryRunItems CmsCanaryRunItem[]
+
+  @@unique([siteId, cmsFamily, version])
+  @@index([cmsFamily, status])
+  @@index([siteId, status, cmsFamily])
+}
+
+model SiteAccountCredential {
+  id               String                      @id @default(cuid())
+  siteId           String
+  emailAccountId   String?
+  secretRef        String                      @unique
+  status           SiteAccountCredentialStatus @default(allocated)
+  firstSubmittedAt DateTime?
+  confirmedAt      DateTime?
+  lastAttemptAt    DateTime?
+  writerId         String                      @default("legacy:SiteAccountCredential")
+  sourceLane       String                      @default("LEGACY")
+  intentId         String?
+  runId            String?
+  cohortId         String?
+  policyVersion    String?
+  mutationIntentId String?
+  registrationPlanHash      String?
+  registrationAuthorityPlanHash String?
+  registrationBindingHash   String?
+  registrationOwnerIdentity String?
+  registrationLeaseId       String?
+  registrationReceiptId     String?
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  site             Site                        @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  emailAccount     EmailAccount?               @relation(fields: [emailAccountId], references: [id], onDelete: Cascade)
+  productionCleanLoginApprovals ProductionCleanLoginApproval[]
+  productionFullFlowApprovals   ProductionFullFlowApproval[]
+  accountRecoveryReauthorizations AccountRecoveryReauthorization[]
+  accountActivationAuthorizations AccountActivationAuthorization[]
+  discoveryPlans       PlatformDiscoveryPlan[]
+  discoveryRuns        PlatformDiscoveryRun[]
+  platformAccounts     PlatformAccount[]
+
+  @@index([siteId, emailAccountId])
+  @@index([emailAccountId])
+  @@index([status])
+  @@index([siteId, status])
+}
+
+model RegistrationMailboxLease {
+  id                      String                                @id @default(cuid())
+  ownerIdentity           String                                @unique
+  domain                  String
+  siteId                  String
+  registrationPlanHash    String
+  emailAccountId          String
+  status                  RegistrationMailboxLeaseStatus       @default(active)
+  acquiredAt              DateTime                              @default(now())
+  expiresAt               DateTime
+  releasedAt              DateTime?
+  releaseReason           RegistrationMailboxLeaseReleaseReason?
+  writerId                 String                                @default("legacy:RegistrationMailboxLease")
+  sourceLane               String                                @default("LEGACY")
+  intentId                 String?
+  runId                    String?
+  cohortId                 String?
+  policyVersion            String?
+  mutationIntentId         String?
+  createdAt               DateTime                              @default(now())
+  updatedAt               DateTime                              @updatedAt
+  site                    Site                                  @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  emailAccount            EmailAccount                          @relation(fields: [emailAccountId], references: [id], onDelete: Restrict)
+  receipt                 RegistrationMailboxAllocationReceipt?
+
+  @@index([emailAccountId, status, expiresAt])
+  @@index([domain, registrationPlanHash])
+}
+
+model RegistrationMailboxAllocationReceipt {
+  id                      String                    @id @default(cuid())
+  schemaVersion           String
+  ownerIdentity           String                    @unique
+  domain                  String
+  siteId                  String
+  registrationPlanHash    String
+  emailAccountId          String
+  leaseId                 String                    @unique
+  selectionPolicyRevision String
+  selectionRank           Int
+  allocationHash          String                    @unique
+  writerId                 String                    @default("legacy:RegistrationMailboxAllocationReceipt")
+  sourceLane               String                    @default("LEGACY")
+  intentId                 String?
+  runId                    String?
+  cohortId                 String?
+  policyVersion            String?
+  mutationIntentId         String?
+  createdAt               DateTime                  @default(now())
+  lease                   RegistrationMailboxLease  @relation(fields: [leaseId], references: [id], onDelete: Restrict)
+
+  @@index([domain, registrationPlanHash, createdAt])
+}
+
+model SiteOnboardingReceipt {
+  digest          String   @id
+  schemaVersion   Int
+  source          String
+  entryCount      Int
+  summary         Json
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+  createdBy       User?    @relation("SiteOnboardingReceiptCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+model SiteOwnershipVerificationBatch {
+  id                   String                   @id @default(cuid())
+  schemaVersion        Int                      @default(1)
+  source               String
+  idempotencyKeyHash   String
+  requestDigest        String
+  entryCount           Int
+  expiresAt            DateTime
+  authorityConfirmedAt DateTime
+  createdByUserId      String
+  createdAt            DateTime                 @default(now())
+  createdBy            User                     @relation("SiteOwnershipVerificationBatchCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  challenges           SiteOwnershipChallenge[]
+
+  @@unique([createdByUserId, idempotencyKeyHash])
+  @@index([createdAt])
+}
+
+model SiteOwnershipChallenge {
+  id                       String                         @id @default(cuid())
+  batchId                  String
+  hostAscii                String
+  siteDomain               String
+  methods                  String[]                       @default([])
+  scope                    String[]                       @default([])
+  publicNonce              String
+  expectedValueHash        String
+  status                   String                         @default("pending")
+  expiresAt                DateTime
+  verifiedAt               DateTime?
+  proofValidUntil          DateTime?
+  verifiedMethod           String?
+  attemptCount             Int                            @default(0)
+  lastAttemptAt            DateTime?
+  nextAttemptAt            DateTime?
+  leaseUntil               DateTime?
+  lastFailureCode          String?
+  lastObservationHash      String?
+  consumedAt               DateTime?
+  consumedByRegistryDigest String?
+  createdAt                DateTime                       @default(now())
+  updatedAt                DateTime                       @updatedAt
+  batch                    SiteOwnershipVerificationBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  permissionEvidence       SitePermissionEvidence?
+
+  @@unique([batchId, hostAscii])
+  @@index([status, nextAttemptAt])
+  @@index([hostAscii, status])
+}
+
+model CmsCanaryRun {
+  id                       String             @id @default(cuid())
+  status                   String             @default("planned")
+  idempotencyKeyHash       String
+  requestDigest            String
+  selectionDigest          String
+  targetUrl                String
+  anchor                   String?
+  description              String?
+  timeoutSeconds           Int                @default(120)
+  requestedLimit           Int
+  targetUsableCount        Int                @default(500)
+  baselineUsableCount      Int                @default(0)
+  selectedCount            Int
+  maxInFlight              Int                @default(10)
+  waveSizes                Int[]              @default([10, 25, 50])
+  currentWaveNo            Int                @default(0)
+  stopLoss                 Json
+  blockedSummary           Json
+  autoAdvance              Boolean            @default(true)
+  version                  Int                @default(0)
+  stopReason               String?
+  createdByUserId          String
+  externalWriteConfirmedAt DateTime?
+  startedAt                DateTime?
+  pausedAt                 DateTime?
+  stoppedAt                DateTime?
+  completedAt              DateTime?
+  cancelledAt              DateTime?
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  createdBy                User               @relation("CmsCanaryRunCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  items                    CmsCanaryRunItem[]
+
+  @@unique([createdByUserId, idempotencyKeyHash])
+  @@index([status, createdAt])
+}
+
+model CmsCanaryRunItem {
+  id                         String                   @id @default(cuid())
+  runId                      String
+  ordinal                    Int
+  waveNo                     Int?
+  siteId                     String
+  sitePublishingCredentialId String
+  sitePermissionEvidenceId   String
+  jobId                      String?                  @unique
+  state                      String                   @default("planned")
+  reason                     String?
+  diagnosticClass            String?
+  queuedAt                   DateTime?
+  finishedAt                 DateTime?
+  createdAt                  DateTime                 @default(now())
+  updatedAt                  DateTime                 @updatedAt
+  run                        CmsCanaryRun             @relation(fields: [runId], references: [id], onDelete: Cascade)
+  site                       Site                     @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  sitePublishingCredential   SitePublishingCredential @relation(fields: [sitePublishingCredentialId], references: [id], onDelete: Restrict)
+  sitePermissionEvidence     SitePermissionEvidence   @relation(fields: [sitePermissionEvidenceId], references: [id], onDelete: Restrict)
+  job                        Job?                     @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@unique([runId, ordinal])
+  @@unique([runId, siteId])
+  @@unique([runId, sitePublishingCredentialId])
+  @@index([runId, state, ordinal])
+  @@index([runId, waveNo, state])
+}
+
+model SiteMetrics {
+  siteId               String    @id
+  totalRuns            Int       @default(0)
+  successfulRuns       Int       @default(0)
+  failedRuns           Int       @default(0)
+  retryableFailures    Int       @default(0)
+  manualReviewFailures Int       @default(0)
+  averageDurationMs    Int?
+  lastDurationMs       Int?
+  fastestDurationMs    Int?
+  slowestDurationMs    Int?
+  lastOutcome          String?
+  lastErrorStage       String?
+  lastErrorType        String?
+  lastRunAt            DateTime?
+  updatedAt            DateTime  @updatedAt
+  site                 Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model SiteScenario {
+  id               String                @id @default(cuid())
+  siteId           String
+  version          Int                   @default(1)
+  status           SiteStatus            @default(candidate)
+  schema           Json
+  notes            String?
+  lastSmokeStatus  String?
+  lastSmokeJobId   String?
+  lastSmokeAt      DateTime?
+  lastSmokeMessage String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  site             Site                  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  checkRuns        SiteCheckRun[]
+  intakeCandidates SiteIntakeCandidate[]
+  forumApprovals   ForumApproval[]
+
+  @@unique([siteId, version])
+}
+
+model SiteIntakeBatch {
+  id             String                @id @default(cuid())
+  source         String                @default("manual")
+  targetUrl      String
+  anchor         String?
+  description    String?
+  requestedTests Int                   @default(10)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  candidates     SiteIntakeCandidate[]
+  placementConveyor PlacementConveyor?
+}
+
+model SiteIntakeCandidate {
+  id                  String                    @id @default(cuid())
+  batchId             String
+  siteId              String?
+  scenarioId          String?
+  url                 String
+  domain              String
+  status              SiteIntakeCandidateStatus @default(added)
+  testStatus          SiteIntakeTestStatus      @default(not_started)
+  analysis            Json?
+  draftSchema         Json?
+  reason              String?
+  requestedTests      Int                       @default(10)
+  queuedTests         Int                       @default(0)
+  passedTests         Int                       @default(0)
+  failedTests         Int                       @default(0)
+  manualReviewTests   Int                       @default(0)
+  jobIds              String[]                  @default([])
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  batch               SiteIntakeBatch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  site                Site?                     @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  scenario            SiteScenario?             @relation(fields: [scenarioId], references: [id], onDelete: SetNull)
+  discoveryCandidates DiscoveryCandidate[]
+  learningAttempts    LearningAttempt[]
+  observations        SiteObservation[]
+  platformRuns        PlatformRun[]
+  placementConveyorAttempts PlacementConveyorAttempt[]
+
+  @@unique([batchId, domain])
+  @@index([status, testStatus])
+  @@index([siteId])
+}
+
+model PlatformRun {
+  id               String              @id @default(cuid())
+  siteId           String?
+  candidateId      String?
+  entityId         String?
+  siteContractId   String?
+  status           PlatformRunStatus   @default(DISCOVERED)
+  currentStage     String              @default("discovery")
+  failureCode      PlatformFailureCode?
+  failureMessage   String?
+  adapterId        String?
+  adapterVersionId String?
+  idempotencyKey   String              @unique
+  intentId         String?
+  cohortId         String?
+  policyVersion    String?
+  mutationIntentId String?
+  writerId         String              @default("legacy:PlatformRun")
+  sourceLane       String              @default("LEGACY")
+  version          Int                 @default(0)
+  budgetMaxUsd     Decimal             @default(1) @db.Decimal(12, 6)
+  spentUsd         Decimal             @default(0) @db.Decimal(12, 6)
+  browserSeconds   Int                 @default(0)
+  llmCalls         Int                 @default(0)
+  retryCount       Int                 @default(0)
+  startedAt        DateTime            @default(now())
+  finishedAt       DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  site             Site?               @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  candidate        SiteIntakeCandidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  siteContract     SiteContract?       @relation(fields: [siteContractId], references: [id], onDelete: SetNull)
+  adapter          Adapter?            @relation(fields: [adapterId], references: [id], onDelete: SetNull)
+  adapterVersion   AdapterVersion?     @relation(fields: [adapterVersionId], references: [id], onDelete: SetNull)
+  events           PlatformRunEvent[]
+  fingerprint      PlatformFingerprint?
+  accounts         PlatformAccount[]
+  placementAttempts PlacementAttempt[]
+  evidence         PlacementEvidence[]
+  adapterFactoryCostEvents AdapterFactoryCostEvent[]
+  failures         PlatformFailure[]
+  humanReviewTasks HumanReviewTask[]
+  productionFullFlowApprovals ProductionFullFlowApproval[]
+  placementConveyorAttempt PlacementConveyorAttempt?
+  placementMutationIntents PlacementMutationIntent[]
+
+  @@index([status, createdAt])
+  @@index([siteId, createdAt])
+  @@index([candidateId, createdAt])
+}
+
+/// Product-facing ordered cohort. Policy is immutable after admission; mutable
+/// state is deliberately limited to stop/resume/completion timestamps.
+model PlacementConveyor {
+  id              String   @id @default(cuid())
+  idempotencyKey  String   @unique
+  intakeBatchId   String   @unique
+  targetLinkId    String
+  projectRunId    String?
+  projectRunSlot  Int?
+  createdByUserId String?
+  status          String   @default("RUNNING")
+  concurrency     Int      @default(1)
+  inputDomains    Json
+  policy          Json
+  stopRequestedAt DateTime?
+  startedAt       DateTime @default(now())
+  finishedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  intakeBatch     SiteIntakeBatch @relation(fields: [intakeBatchId], references: [id], onDelete: Restrict)
+  targetLink      TargetLink @relation(fields: [targetLinkId], references: [id], onDelete: Restrict)
+  projectRun      ProjectRun? @relation(fields: [projectRunId], references: [id], onDelete: Restrict)
+  createdBy       User? @relation("PlacementConveyorCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  attempts        PlacementConveyorAttempt[]
+  crowdDispatchOutbox CrowdDispatchOutbox?
+
+  @@unique([projectRunId, projectRunSlot])
+  @@index([status, createdAt])
+  @@index([projectRunId, status])
+  @@index([targetLinkId, createdAt])
+}
+
+/// Append-preserving domain attempt. Retry creates a new row; partial unique
+/// indexes in the migration enforce one open member attempt and concurrency=1.
+model PlacementConveyorAttempt {
+  id                   String   @id @default(cuid())
+  conveyorId           String
+  siteId               String?
+  candidateId          String?
+  platformRunId        String?  @unique
+  permissionEvidenceId String?
+  adapterVersionId     String?
+  placementEvidenceId  String?
+  domain               String
+  inputIndex           Int
+  attemptNumber        Int      @default(1)
+  route                String
+  stage                String   @default("ADMISSION")
+  status               String   @default("PENDING")
+  outcome              String?
+  blockerCode          String?
+  blockerDetail        Json?
+  aiCalls              Int      @default(0)
+  inputTokens          Int      @default(0)
+  outputTokens         Int      @default(0)
+  costUsd              Decimal  @default(0) @db.Decimal(12, 6)
+  durationMs           Int      @default(0)
+  registrationSubmits  Int      @default(0)
+  accountProven        Boolean  @default(false)
+  placementWrites      Int      @default(0)
+  verifiedPublic       Boolean  @default(false)
+  operatorInterventions Int     @default(0)
+  leaseGeneration      Int      @default(0)
+  leaseOwner           String?
+  leaseExpiresAt       DateTime?
+  startedAt            DateTime?
+  finishedAt           DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  conveyor             PlacementConveyor @relation(fields: [conveyorId], references: [id], onDelete: Cascade)
+  site                 Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  candidate            SiteIntakeCandidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  platformRun          PlatformRun? @relation(fields: [platformRunId], references: [id], onDelete: Restrict)
+  permissionEvidence   SitePermissionEvidence? @relation(fields: [permissionEvidenceId], references: [id], onDelete: Restrict)
+  adapterVersion       AdapterVersion? @relation(fields: [adapterVersionId], references: [id], onDelete: SetNull)
+  placementEvidence    PlacementEvidence? @relation(fields: [placementEvidenceId], references: [id], onDelete: SetNull)
+  placementMutationIntents PlacementMutationIntent[]
+
+  @@unique([conveyorId, inputIndex, attemptNumber])
+  @@index([conveyorId, status, inputIndex])
+  @@index([siteId, createdAt])
+  @@index([leaseExpiresAt])
+}
+
+model PlatformRunEvent {
+  id         String   @id @default(cuid())
+  runId      String
+  sequence   Int
+  fromStatus PlatformRunStatus?
+  toStatus   PlatformRunStatus
+  stage      String
+  eventType  String
+  payload    Json
+  writerId   String   @default("legacy:PlatformRunEvent")
+  intentId   String?
+  cohortId   String?
+  policyVersion String?
+  mutationIntentId String?
+  sourceLane String   @default("LEGACY")
+  createdAt  DateTime @default(now())
+  run        PlatformRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, sequence])
+  @@index([runId, createdAt])
+}
+
+model PlatformFingerprint {
+  id               String   @id @default(cuid())
+  runId            String   @unique
+  fingerprintVersion Int    @default(1)
+  registrationKind String
+  placementKind    String
+  publicationKind  String
+  detectedPaths    Json
+  formSignature    Json
+  authMarkers      Json
+  frameworkHints   Json
+  networkHints     Json
+  contentHash      String
+  createdAt        DateTime @default(now())
+  run              PlatformRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([contentHash])
+}
+
+model SiteContract {
+  id                String   @id @default(cuid())
+  domain            String
+  version           Int
+  contract          Json
+  schemaVersion     Int      @default(1)
+  validationStatus  String   @default("valid")
+  validationErrors  Json?
+  confidence        Float
+  source            String
+  writerId          String   @default("legacy:SiteContract")
+  sourceLane        String   @default("LEGACY")
+  intentId          String?
+  runId             String?
+  cohortId          String?
+  policyVersion     String?
+  mutationIntentId  String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  runs              PlatformRun[]
+  bindings          AdapterPlatformBinding[]
+
+  @@unique([domain, version])
+  @@index([domain, validationStatus])
+}
+
+model Adapter {
+  id        String        @id @default(cuid())
+  type      AdapterType
+  familyId  String?
+  status    AdapterStatus @default(candidate)
+  writerId  String        @default("legacy:Adapter")
+  sourceLane String       @default("LEGACY")
+  intentId String?
+  runId String?
+  cohortId String?
+  policyVersion String?
+  mutationIntentId String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  versions  AdapterVersion[]
+  runs      PlatformRun[]
+  bindings  AdapterPlatformBinding[]
+  productionCleanLoginApprovals ProductionCleanLoginApproval[]
+  productionFullFlowApprovals   ProductionFullFlowApproval[]
+  adapterFactoryCostEvents AdapterFactoryCostEvent[]
+
+  @@index([type, familyId, status])
+}
+
+model AdapterVersion {
+  id                   String   @id @default(cuid())
+  adapterId            String
+  version              Int
+  contract             Json
+  fingerprint          Json
+  successRate          Float    @default(0)
+  successfulRuns       Int      @default(0)
+  failedRuns           Int      @default(0)
+  consecutiveSuccesses Int      @default(0)
+  writerId             String   @default("legacy:AdapterVersion")
+  sourceLane           String   @default("LEGACY")
+  intentId             String?
+  runId                String?
+  cohortId             String?
+  policyVersion        String?
+  mutationIntentId     String?
+  createdAt            DateTime @default(now())
+  adapter              Adapter  @relation(fields: [adapterId], references: [id], onDelete: Cascade)
+  runs                 PlatformRun[]
+  bindings             AdapterPlatformBinding[]
+  evidence             PlacementEvidence[]
+  productionCleanLoginApprovals ProductionCleanLoginApproval[]
+  productionFullFlowApprovals   ProductionFullFlowApproval[]
+  loginMutationReviewApprovals  LoginMutationReviewApproval[]
+  placementConveyorAttempts     PlacementConveyorAttempt[]
+  vnextApproval                 VNextAdapterApproval?
+
+  @@unique([adapterId, version])
+}
+
+/// Immutable proof that an exact VNext adapter was produced by a verified
+/// public placement. It is created automatically by the conveyor.
+model VNextAdapterApproval {
+  id               String         @id @default(cuid())
+  adapterVersionId String         @unique
+  domain           String
+  contractHash     String
+  candidateRef     String
+  publicEvidenceId String
+  reason           String
+  approvedByUserId String?
+  approvedAt       DateTime       @default(now())
+  revokedByUserId  String?
+  revokedAt        DateTime?
+  revocationReason String?
+  adapterVersion   AdapterVersion @relation(fields: [adapterVersionId], references: [id], onDelete: Restrict)
+  approvedBy       User?          @relation("VNextAdapterApprovalOperator", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  revokedBy        User?          @relation("VNextAdapterRevocationOperator", fields: [revokedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([domain, revokedAt])
+  @@index([approvedAt])
+}
+
+model AdapterPlatformBinding {
+  id               String   @id @default(cuid())
+  domain           String
+  adapterId        String
+  adapterVersionId String?
+  siteContractId   String?
+  confidence       Float
+  writerId         String   @default("legacy:AdapterPlatformBinding")
+  sourceLane       String   @default("LEGACY")
+  intentId         String?
+  runId            String?
+  cohortId         String?
+  policyVersion    String?
+  mutationIntentId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  adapter          Adapter @relation(fields: [adapterId], references: [id], onDelete: Cascade)
+  adapterVersion   AdapterVersion? @relation(fields: [adapterVersionId], references: [id], onDelete: SetNull)
+  siteContract     SiteContract? @relation(fields: [siteContractId], references: [id], onDelete: SetNull)
+
+  @@unique([domain, adapterId])
+  @@index([domain, confidence])
+}
+
+/// Operator-visible missing-contract state. This record never authorizes an
+/// execution path and has no relation to PlatformRun or queue tables.
+model PlatformContractCompletion {
+  id                       String                           @id @default(cuid())
+  siteId                   String                           @unique
+  sourceAdapterId          String?
+  sourceAdapterVersionId   String?
+  sourceBindingId          String?
+  missingComponents        Json                             @default("[]")
+  discoveryMode            PlatformDiscoveryMode?
+  placementSurface         PlatformPlacementSurface?
+  policyAllowed            Boolean                          @default(false)
+  status                   PlatformContractCompletionStatus @default(MISSING_LOGIN_EVIDENCE)
+  estimatedDiscoveryCostUsd Decimal                         @default(0.01) @db.Decimal(12, 6)
+  evidenceCount            Int                              @default(0)
+  proposedActions          Json                             @default("[]")
+  proposedAssertions       Json                             @default("[]")
+  publicVerificationCandidate Json?
+  operatorDecision         String?
+  createdAt                DateTime                         @default(now())
+  updatedAt                DateTime                         @updatedAt
+  site                     Site                             @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  evidence                 PlatformContractCompletionEvidence[]
+  discoveryPlans           PlatformDiscoveryPlan[]
+
+  @@index([status, updatedAt])
+  @@index([policyAllowed, status])
+}
+
+/// Typed, sanitized evidence reference placeholder for a later separately
+/// approved discovery operation. Phase 10A does not write evidence rows.
+model PlatformContractCompletionEvidence {
+  id           String                     @id @default(cuid())
+  completionId String
+  evidenceHash String
+  sourceType   String
+  sourceUrl    String?
+  kind         String
+  metadata     Json                       @default("{}")
+  observedAt   DateTime?
+  createdAt    DateTime                   @default(now())
+  completion   PlatformContractCompletion @relation(fields: [completionId], references: [id], onDelete: Cascade)
+
+  @@unique([completionId, evidenceHash])
+  @@index([completionId, createdAt])
+}
+
+/// Immutable, non-approved declaration of a possible future discovery run.
+/// The database trigger in the additive migration rejects updates/deletes.
+model PlatformDiscoveryPlan {
+  id                      String                      @id @default(cuid())
+  completionId            String
+  siteId                  String
+  siteAccountCredentialId String?
+  sourceAdapterId         String?
+  sourceAdapterVersionId  String?
+  mode                    PlatformDiscoveryMode
+  status                  PlatformDiscoveryPlanStatus @default(DISCOVERY_PREPARED_NOT_APPROVED)
+  approvedUrls            Json
+  guardrails              Json
+  missingComponents       Json
+  maxWallTimeSeconds      Int                         @default(60)
+  maxCostUsd              Decimal                     @default(0.01) @db.Decimal(12, 6)
+  maxRetries              Int                         @default(0)
+  maxAccounts             Int                         @default(1)
+  planHash                String                      @unique
+  createdAt               DateTime                    @default(now())
+  completion              PlatformContractCompletion  @relation(fields: [completionId], references: [id], onDelete: Restrict)
+  site                    Site                        @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  siteAccountCredential   SiteAccountCredential?      @relation(fields: [siteAccountCredentialId], references: [id], onDelete: Restrict)
+  approvals               PlatformDiscoveryApproval[]
+  runs                    PlatformDiscoveryRun[]
+
+  @@index([siteId, createdAt])
+  @@index([completionId, createdAt])
+  @@index([status, createdAt])
+}
+
+model PlatformDiscoveryApproval {
+  id             String                        @id @default(cuid())
+  discoveryPlanId String
+  planHash       String
+  approvedMode   PlatformDiscoveryMode
+  approvedDomain String
+  approvedUrls   Json
+  accountReference String
+  maxWallTimeSeconds Int
+  maxCostUsd     Decimal                       @db.Decimal(12, 6)
+  retries        Int
+  maxAccounts    Int                           @default(1)
+  oneShot        Boolean                       @default(true)
+  releaseSha     String
+  approvedBy     String
+  approvedAt     DateTime                      @default(now())
+  expiresAt      DateTime
+  status         PlatformDiscoveryApprovalStatus @default(APPROVED_NOT_STARTED)
+  approvalHash   String                        @unique
+  loginMutationEnvelopeId String?
+  loginMutationEnvelopeVersion Int?
+  loginMutationEnvelopeHash String?
+  loginMutationAdapterVersionId String?
+  loginMutationMaxPostCount Int?
+  loginMutationAllowedPath String?
+  loginMutationSubmitEvidenceHash String?
+  createdAt      DateTime                      @default(now())
+  plan           PlatformDiscoveryPlan         @relation(fields: [discoveryPlanId], references: [id], onDelete: Restrict)
+  runs           PlatformDiscoveryRun[]
+  loginMutationEnvelope LoginMutationEnvelope? @relation(fields: [loginMutationEnvelopeId], references: [id], onDelete: Restrict)
+
+  @@index([discoveryPlanId, status, expiresAt])
+}
+
+/// Reviewed, exact mutation allowance for authentication only. A missing path
+/// is represented exclusively by NEEDS_REVIEW and can never authorize runtime.
+model LoginMutationEnvelope {
+  id                       String                      @id @default(cuid())
+  adapterVersionId         String
+  loginPageUrl             String
+  allowedMethod            String
+  allowedHost              String
+  allowedPath              String?
+  allowedQueryPolicy       String                      @default("none")
+  maxPostCount             Int                         @default(1)
+  allowedBeforeAssertionOnly Boolean                   @default(true)
+  expectedSubmitEvidenceHash String?
+  expectedFieldEvidenceHashes Json                     @default("[]")
+  allowedRedirectHosts     Json                        @default("[]")
+  allowedRedirectPaths     Json                        @default("[]")
+  loginAssertionId         String
+  envelopeVersion          Int                         @default(1)
+  envelopeHash             String                      @unique
+  status                   LoginMutationEnvelopeStatus @default(NEEDS_REVIEW)
+  reviewedAt               DateTime?
+  reviewedBy               String?
+  provenance               Json                        @default("{}")
+  createdAt                DateTime                    @default(now())
+  approvals                PlatformDiscoveryApproval[]
+  reviewApprovals          LoginMutationReviewApproval[]
+  productionCleanLoginApprovals ProductionCleanLoginApproval[]
+  productionFullFlowApprovals ProductionFullFlowApproval[]
+
+  @@unique([adapterVersionId, envelopeVersion])
+  @@index([adapterVersionId, status])
+}
+
+/// Immutable, unauthenticated GET-only plan for acquiring missing login-form
+/// evidence. It has no account, queue, or execution relation.
+model AnonymousLoginFormObservationPlan {
+  id                     String                                  @id @default(cuid())
+  siteId                 String
+  sourceAdapterVersionId String
+  planVersion            Int                                     @default(1)
+  mode                   String                                  @default("anonymous_login_form_readonly")
+  status                 AnonymousLoginFormObservationPlanStatus @default(OBSERVATION_PREPARED_NOT_APPROVED)
+  approvedUrls           Json
+  guardrails             Json
+  maxWallTimeSeconds     Int                                     @default(30)
+  maxCostUsd             Decimal                                 @default(0.003) @db.Decimal(12, 6)
+  maxRetries             Int                                     @default(0)
+  maxContexts            Int                                     @default(1)
+  forensicClassification String
+  planHash               String                                  @unique
+  createdAt              DateTime                                @default(now())
+  site                   Site                                    @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  evidence               AnonymousLoginFormEvidence[]
+  approvals              AnonymousLoginFormObservationApproval[]
+  runs                   AnonymousLoginFormObservationRun[]
+
+  @@unique([siteId, sourceAdapterVersionId, planVersion])
+  @@index([siteId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Append-only, sanitized evidence for a separately approved future anonymous
+/// form observation. No raw DOM, hidden values, cookies, or credentials.
+model AnonymousLoginFormEvidence {
+  id               String                         @id @default(cuid())
+  planId           String
+  runId            String?
+  kind             AnonymousLoginFormEvidenceKind
+  sourceUrl        String
+  normalizedHost   String?
+  normalizedPath   String?
+  sanitizedDetails Json                           @default("{}")
+  evidenceHash     String
+  schemaVersion    String                         @default("anonymous-login-form-v1")
+  provenance       Json                           @default("{}")
+  truncated        Boolean                        @default(false)
+  observedAt       DateTime                       @default(now())
+  createdAt        DateTime                       @default(now())
+  plan             AnonymousLoginFormObservationPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  run              AnonymousLoginFormObservationRun? @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@unique([planId, evidenceHash])
+  @@index([planId, kind, createdAt])
+  @@index([runId, kind, createdAt])
+}
+
+/// Immutable one-shot authorization for one anonymous form observation. It
+/// deliberately cannot reference accounts, credentials, or a secret store.
+model AnonymousLoginFormObservationApproval {
+  id                    String                                           @id @default(cuid())
+  planId                String
+  planHash              String
+  releaseSha            String
+  approvedDomain        String
+  approvedUrls          Json
+  approvedMode          String
+  maxWallTimeSeconds    Int
+  maxCostUsd            Decimal                                          @db.Decimal(12, 6)
+  retries               Int
+  maxContexts           Int
+  oneShot               Boolean                                          @default(true)
+  approvalHash          String                                           @unique
+  status                AnonymousLoginFormObservationApprovalStatus     @default(APPROVED_NOT_STARTED)
+  expiresAt             DateTime
+  createdAt             DateTime                                         @default(now())
+  plan                  AnonymousLoginFormObservationPlan                @relation(fields: [planId], references: [id], onDelete: Restrict)
+  runs                  AnonymousLoginFormObservationRun[]
+
+  @@index([planId, status, expiresAt])
+}
+
+/// One and only one run may consume an anonymous login-form approval.
+model AnonymousLoginFormObservationRun {
+  id                 String                                    @id @default(cuid())
+  planId             String
+  approvalId         String                                    @unique
+  status             AnonymousLoginFormObservationRunStatus    @default(STARTING)
+  contextId          String
+  finalUrl           String?
+  httpStatus         Int?
+  startedAt          DateTime                                  @default(now())
+  completedAt        DateTime?
+  wallTimeMs         Int                                       @default(0)
+  billableMs         Int                                       @default(0)
+  costUsd            Decimal                                   @default(0) @db.Decimal(12, 6)
+  formsCount         Int                                       @default(0)
+  evidenceCount      Int                                       @default(0)
+  blockedMutations   Int                                       @default(0)
+  counters           Json                                      @default("{}")
+  timeline           Json                                      @default("[]")
+  screenshotMetadata Json                                      @default("{}")
+  traceMetadata      Json                                      @default("{}")
+  failureCategory    String?
+  resultHash         String                                    @unique
+  plan               AnonymousLoginFormObservationPlan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+  approval           AnonymousLoginFormObservationApproval     @relation(fields: [approvalId], references: [id], onDelete: Restrict)
+  evidence           AnonymousLoginFormEvidence[]
+  reviewApprovals    LoginMutationReviewApproval[]
+
+  @@unique([planId])
+  @@index([status, startedAt])
+}
+
+/// Immutable operator authorization to review one exact observation result.
+/// Status and consumedAt are the only lifecycle fields.
+model LoginMutationReviewApproval {
+  id                      String   @id @default(cuid())
+  envelopeId              String
+  envelopeVersion         Int
+  envelopeHash            String
+  observationRunId        String
+  observationEvidenceHash String
+  submitEvidenceHash      String
+  adapterVersionId        String
+  releaseSha              String
+  approvedByUserId        String
+  oneShot                 Boolean  @default(true)
+  approvedAt              DateTime @default(now())
+  expiresAt               DateTime
+  approvalHash            String   @unique
+  status                  String   @default("APPROVED_NOT_STARTED")
+  consumedAt              DateTime?
+  createdAt               DateTime @default(now())
+  envelope                LoginMutationEnvelope @relation(fields: [envelopeId], references: [id], onDelete: Restrict)
+  observationRun          AnonymousLoginFormObservationRun @relation(fields: [observationRunId], references: [id], onDelete: Restrict)
+  adapterVersion          AdapterVersion @relation(fields: [adapterVersionId], references: [id], onDelete: Restrict)
+  approvedBy              User @relation("LoginMutationReviewApprovalOperator", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([envelopeId, status, expiresAt])
+  @@index([observationRunId, status])
+}
+
+model PlatformDiscoveryRun {
+  id                      String                     @id @default(cuid())
+  planId                  String
+  approvalId              String
+  siteId                  String
+  accountReference        String
+  status                  PlatformDiscoveryRunStatus @default(APPROVED_NOT_STARTED)
+  contextId               String?
+  startedAt               DateTime                   @default(now())
+  completedAt             DateTime?
+  wallTimeMs              Int                        @default(0)
+  billableMs              Int                        @default(0)
+  costUsd                 Decimal                    @default(0) @db.Decimal(12, 6)
+  pagesVisited            Int                        @default(0)
+  blockedMutationRequests Int                        @default(0)
+  evidenceCount           Int                        @default(0)
+  artifactMetadata        Json                       @default("{}")
+  failureCategory         String?
+  resultHash              String?                    @unique
+  createdAt               DateTime                   @default(now())
+  plan                    PlatformDiscoveryPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  approval                PlatformDiscoveryApproval  @relation(fields: [approvalId], references: [id], onDelete: Restrict)
+  site                    Site                       @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  account                 SiteAccountCredential      @relation(fields: [accountReference], references: [id], onDelete: Restrict)
+  pages                   PlatformDiscoveryPageObservation[]
+  evidence                PlatformDiscoveryEvidence[]
+
+  @@unique([approvalId])
+  @@index([planId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Append-only, redacted observations collected after an approved clean login.
+/// These records intentionally never store HTML, cookies, credentials or tokens.
+model PlatformDiscoveryPageObservation {
+  id          String                @id @default(cuid())
+  runId       String
+  sequence    Int
+  sourceUrl   String
+  finalUrl    String
+  httpStatus  Int?
+  evidence    Json
+  evidenceHash String
+  createdAt   DateTime              @default(now())
+  run         PlatformDiscoveryRun  @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, sequence])
+  @@unique([runId, evidenceHash])
+  @@index([runId, createdAt])
+}
+
+/// Atomic typed evidence ledger for authenticated read-only discovery.
+/// `label` is sanitized and bounded; sensitive/hidden page values are excluded.
+model PlatformDiscoveryEvidence {
+  id               String                @id @default(cuid())
+  runId            String
+  pageObservationId String?
+  kind             String
+  pageUrl          String
+  evidenceHash     String
+  roleOrType       String?
+  sanitizedLabel   String?
+  observedControl  String?
+  mutationRequired Boolean               @default(false)
+  schemaVersion    String                @default("authenticated-discovery-v1")
+  createdAt        DateTime              @default(now())
+  run              PlatformDiscoveryRun  @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, evidenceHash])
+  @@index([runId, kind, createdAt])
+}
+
+// Explicit operator authorization for a single fresh-context clean-login probe.
+// It intentionally cannot authorize registration, placement or public verification.
+model ProductionCleanLoginApproval {
+  id                      String   @id @default(cuid())
+  siteId                  String
+  siteAccountCredentialId String
+  adapterId               String
+  adapterVersionId        String
+  allowedStage            String   @default("clean_login")
+  approvedByUserId        String
+  approvedAt              DateTime @default(now())
+  expiresAt               DateTime
+  policyReference         String
+  writerId               String   @default("legacy:ProductionCleanLoginApproval")
+  sourceLane             String   @default("LEGACY")
+  intentId               String?
+  runId                  String?
+  cohortId               String?
+  mutationIntentId       String?
+  maxBudgetUsd            Decimal  @default(1) @db.Decimal(12, 6)
+  approvalHash            String   @unique
+  releaseSha              String?
+  oneShot                 Boolean  @default(true)
+  status                  String   @default("APPROVED_NOT_STARTED")
+  consumedAt              DateTime?
+  loginMutationEnvelopeId String?
+  loginMutationEnvelopeVersion Int?
+  loginMutationEnvelopeHash String?
+  loginMutationSubmitEvidenceHash String?
+  accountSecretReference  String?
+  revokedAt               DateTime?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  site                    Site     @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  siteAccountCredential   SiteAccountCredential @relation(fields: [siteAccountCredentialId], references: [id], onDelete: Restrict)
+  adapter                 Adapter  @relation(fields: [adapterId], references: [id], onDelete: Restrict)
+  adapterVersion          AdapterVersion @relation(fields: [adapterVersionId], references: [id], onDelete: Restrict)
+  approvedBy              User     @relation("ProductionCleanLoginApprovalOperator", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+  loginMutationEnvelope   LoginMutationEnvelope? @relation(fields: [loginMutationEnvelopeId], references: [id], onDelete: Restrict)
+
+  @@index([siteId, expiresAt, revokedAt])
+  @@index([siteAccountCredentialId, expiresAt])
+}
+
+/// Immutable operator authorization to continue one already clean-logged-in
+/// PlatformRun through one placement and independent public verification.
+/// Only status and consumedAt are lifecycle fields.
+model ProductionFullFlowApproval {
+  id                      String   @id @default(cuid())
+  runId                   String
+  siteId                  String
+  platformAccountId       String
+  siteAccountCredentialId String
+  adapterId               String
+  adapterVersionId        String
+  entityId                String
+  entityVersion           Int
+  entityProfile           Json
+  approvedByUserId        String
+  approvedAt              DateTime @default(now())
+  expiresAt               DateTime
+  policyReference         String
+  writerId               String   @default("legacy:ProductionFullFlowApproval")
+  sourceLane             String   @default("LEGACY")
+  intentId               String?
+  cohortId               String?
+  mutationIntentId       String?
+  maxBudgetUsd            Decimal  @db.Decimal(12, 6)
+  approvalHash            String   @unique
+  releaseSha              String?
+  oneShot                 Boolean  @default(true)
+  loginMutationEnvelopeId String?
+  loginMutationEnvelopeVersion Int?
+  loginMutationEnvelopeHash String?
+  loginMutationSubmitEvidenceHash String?
+  accountSecretReference  String?
+  authStateReference      String?
+  placementTarget         String?
+  status                  String   @default("APPROVED_NOT_STARTED")
+  consumedAt              DateTime?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  run                     PlatformRun           @relation(fields: [runId], references: [id], onDelete: Restrict)
+  site                    Site                  @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  platformAccount         PlatformAccount       @relation(fields: [platformAccountId], references: [id], onDelete: Restrict)
+  siteAccountCredential   SiteAccountCredential @relation(fields: [siteAccountCredentialId], references: [id], onDelete: Restrict)
+  adapter                 Adapter               @relation(fields: [adapterId], references: [id], onDelete: Restrict)
+  adapterVersion          AdapterVersion        @relation(fields: [adapterVersionId], references: [id], onDelete: Restrict)
+  approvedBy              User                  @relation("ProductionFullFlowApprovalOperator", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+  loginMutationEnvelope   LoginMutationEnvelope? @relation(fields: [loginMutationEnvelopeId], references: [id], onDelete: Restrict)
+
+  @@index([runId, expiresAt, status])
+  @@index([siteId, expiresAt, status])
+}
+
+model PlatformAccount {
+  id              String   @id @default(cuid())
+  runId           String
+  siteId          String?
+  siteAccountCredentialId String?
+  externalAccountId String?
+  secretRef       String?
+  cleanLoginPassed Boolean @default(false)
+  cleanLoginCheckedAt DateTime?
+  cleanLoginFailureReason String?
+  writerId        String   @default("legacy:PlatformAccount")
+  sourceLane      String   @default("LEGACY")
+  intentId        String?
+  cohortId        String?
+  policyVersion   String?
+  mutationIntentId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  run             PlatformRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  site            Site? @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  siteAccountCredential SiteAccountCredential? @relation(fields: [siteAccountCredentialId], references: [id], onDelete: Restrict)
+  productionFullFlowApprovals ProductionFullFlowApproval[]
+  placementMutationIntents PlacementMutationIntent[]
+
+  @@index([siteId, createdAt])
+  @@index([siteAccountCredentialId, createdAt])
+}
+
+model PlacementAttempt {
+  id                String   @id @default(cuid())
+  runId             String
+  platformAccountId String?
+  adapterVersionId  String?
+  entityId          String?
+  entityVersion     Int?
+  placementKind     String
+  status            String
+  candidatePublicUrl String?
+  idempotencyKey    String?  @unique
+  writerId           String   @default("legacy:PlacementAttempt")
+  sourceLane         String   @default("LEGACY")
+  intentId           String?
+  cohortId           String?
+  policyVersion      String?
+  mutationIntentId   String?
+  submittedAt       DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  run               PlatformRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  evidence          PlacementEvidence[]
+
+  @@index([runId, createdAt])
+}
+
+/// Durable authorization envelope written before any remote placement
+/// mutation. Unresolved PREPARED/DISPATCHED records quarantine retries until a
+/// deterministic read-only reconciliation resolves the crash window.
+model PlacementMutationIntent {
+  id                    String   @id @default(cuid())
+  idempotencyKey        String   @unique
+  runId                 String
+  conveyorAttemptId     String
+  siteId                String
+  platformAccountId     String?
+  targetLinkId          String?
+  mutationGeneration    Int
+  leaseGeneration       Int
+  leaseOwner            String
+  mutationClass         String
+  operation             String   @default("PLACEMENT_WRITE")
+  logicalMutationOrdinal Int     @default(1)
+  fulfillmentRef        String
+  observationId         String?
+  currentEvidenceHash   String?
+  executionGrantId      String?  @unique
+  budgetReservationId   String?  @unique
+  subjectRef            String?
+  targetRef             String?
+  contextGeneration     Int      @default(1)
+  cohortId              String?
+  writerId              String   @default("legacy:PlacementMutationIntent")
+  sourceLane            String   @default("LEGACY")
+  policyVersion         String?
+  dispatchReceiptRef    String?
+  settlementReceiptRef  String?
+  status                String   @default("PREPARED")
+  dispatchedAt          DateTime?
+  reconciledAt          DateTime?
+  reconciliationCode    String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  run                    PlatformRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  conveyorAttempt       PlacementConveyorAttempt @relation(fields: [conveyorAttemptId], references: [id], onDelete: Restrict)
+  site                   Site @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  platformAccount        PlatformAccount? @relation(fields: [platformAccountId], references: [id], onDelete: Restrict)
+  targetLink             TargetLink? @relation(fields: [targetLinkId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, mutationGeneration])
+  @@unique([fulfillmentRef, operation, logicalMutationOrdinal])
+  @@index([siteId, targetLinkId, status])
+  @@index([conveyorAttemptId, status])
+}
+
+model PlacementEvidence {
+  id                 String   @id @default(cuid())
+  runId              String
+  placementAttemptId String?
+  publicUrl          String
+  finalUrl           String?
+  httpStatus         Int?
+  screenshotPath     String?
+  tracePath          String?
+  textExcerpt        String?
+  redirectChain      Json?
+  matchedAssertions  Json?
+  adapterVersionId   String?
+  verificationSource String @default("adapter")
+  verificationStatus String @default("verified")
+  publicLinkClass     PublicLinkClass?
+  entityVersion      Int?
+  writerId           String   @default("legacy:PlacementEvidence")
+  sourceLane         String   @default("LEGACY")
+  intentId           String?
+  cohortId           String?
+  policyVersion      String?
+  mutationIntentId   String?
+  checkedAt          DateTime
+  createdAt          DateTime @default(now())
+  run                PlatformRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  placementAttempt   PlacementAttempt? @relation(fields: [placementAttemptId], references: [id], onDelete: SetNull)
+  adapterVersion     AdapterVersion? @relation(fields: [adapterVersionId], references: [id], onDelete: Restrict)
+  placementConveyorAttempts PlacementConveyorAttempt[]
+
+  @@index([runId, checkedAt])
+  @@index([sourceLane, verificationStatus, checkedAt])
+}
+
+model PlatformFailure {
+  id        String              @id @default(cuid())
+  runId     String
+  code      PlatformFailureCode
+  message   String?
+  stage     String
+  createdAt DateTime            @default(now())
+  run       PlatformRun         @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, createdAt])
+}
+
+model HumanReviewTask {
+  id        String   @id @default(cuid())
+  runId     String
+  reason    String
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  run       PlatformRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+/// Immutable evidence captured while a candidate is observed. Observation
+/// records deliberately have no updatedAt field: a new analyzer result is a
+/// new fact, never an overwrite of the earlier result.
+model SiteObservation {
+  id              String               @id @default(cuid())
+  siteId          String?
+  candidateId     String?
+  stage           String
+  outcome         String
+  reason          String?
+  observedAt      DateTime             @default(now())
+  analyzerVersion String
+  sourceUrl       String
+  finalUrl        String?
+  domHash         String?
+  screenshotRef   String?
+  /// Versioned, redacted structural evidence emitted by GET-only observers.
+  /// These nullable columns keep prior append-only observations readable.
+  evidenceVersion String?
+  formCount       Int?
+  fieldCount      Int?
+  fieldCounts     Json?
+  observationHash String?
+  facts           Json                 @default("{}")
+  createdAt       DateTime             @default(now())
+  site            Site?                @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  candidate       SiteIntakeCandidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+
+  @@index([candidateId, observedAt])
+  @@index([siteId, observedAt])
+  @@index([stage, outcome, observedAt])
+  @@index([stage, analyzerVersion, observedAt])
+}
+
+model LearningWave {
+  id             String            @id @default(cuid())
+  status         String            @default("queued")
+  stage          Int
+  batchSize      Int
+  maxConcurrency Int               @default(6)
+  targetUrl      String
+  anchor         String?
+  description    String?
+  config         Json?
+  counts         Json?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  attempts       LearningAttempt[]
+
+  @@index([status, createdAt])
+}
+
+model ScenarioPattern {
+  id                      String            @id @default(cuid())
+  fingerprint             String
+  placementType           String
+  status                  String            @default("learning")
+  recipe                  Json
+  confidence              Float             @default(0)
+  source                  String
+  successCount            Int               @default(0)
+  failureCount            Int               @default(0)
+  consecutiveFailureCount Int               @default(0)
+  successfulDomains       String[]          @default([])
+  failedDomains           String[]          @default([])
+  lastErrorClass          String?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  attempts                LearningAttempt[]
+
+  @@unique([fingerprint, placementType])
+  @@index([status, successCount])
+}
+
+model LearningAttempt {
+  id                    String              @id @default(cuid())
+  waveId                String
+  candidateId           String
+  patternId             String?
+  domain                String
+  status                String              @default("queued")
+  stage                 Int
+  attemptNo             Int                 @default(1)
+  jobId                 String?
+  targetUrl             String
+  anchor                String?
+  placedUrl             String?
+  aiDecision            Json?
+  recipe                Json?
+  diagnosticClass       String?
+  reason                String?
+  screenshotPath        String?
+  tracePath             String?
+  logPath               String?
+  delayedVerificationAt DateTime?
+  verifiedAt            DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  wave                  LearningWave        @relation(fields: [waveId], references: [id], onDelete: Cascade)
+  candidate             SiteIntakeCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  pattern               ScenarioPattern?    @relation(fields: [patternId], references: [id], onDelete: SetNull)
+
+  @@index([status, delayedVerificationAt])
+  @@index([candidateId, createdAt])
+  @@index([waveId, status])
+  @@index([jobId])
+}
+
+model DiscoveryRun {
+  id               String               @id @default(cuid())
+  name             String
+  status           DiscoveryRunStatus   @default(draft)
+  topics           String[]
+  language         String               @default("en")
+  region           String?
+  targetUrl        String
+  anchor           String?
+  description      String?
+  projectId        String?
+  sources          String[]             @default([])
+  manualUrls       String[]             @default([])
+  generatedQueries String[]             @default([])
+  filters          Json?
+  limits           Json?
+  stats            Json?
+  dryRun           Boolean              @default(true)
+  respectRobots    Boolean              @default(true)
+  error            String?
+  createdBy        String?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  project          Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  user             User?                @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  candidates       DiscoveryCandidate[]
+
+  @@index([status, createdAt])
+  @@index([createdBy])
+  @@index([projectId])
+}
+
+model DiscoveryCandidate {
+  id                    String                   @id @default(cuid())
+  runId                 String
+  url                   String
+  normalizedUrl         String
+  domain                String
+  source                String
+  status                DiscoveryCandidateStatus @default(found)
+  stage                 String                   @default("found")
+  engine                String?
+  httpStatus            Int?
+  fetchedUrl            String?
+  title                 String?
+  technicalSignals      Json?
+  indexability          Json?
+  ahrefsMetrics         Json?
+  rejectionReason       String?
+  siteIntakeCandidateId String?                  @unique
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+  run                   DiscoveryRun             @relation(fields: [runId], references: [id], onDelete: Cascade)
+  siteIntakeCandidate   SiteIntakeCandidate?     @relation(fields: [siteIntakeCandidateId], references: [id], onDelete: SetNull)
+  sourceExclusions      DiscoveryExclusion[]     @relation("DiscoveryExclusionSourceCandidate")
+  crowdOpportunities    CrowdOpportunity[]
+
+  @@unique([runId, normalizedUrl])
+  @@index([runId, status])
+  @@index([domain])
+}
+
+model DiscoveryExclusion {
+  id                String                  @id @default(cuid())
+  scope             DiscoveryExclusionScope @default(global)
+  projectId         String?
+  domain            String?
+  url               String?
+  reason            String
+  sourceCandidateId String?
+  expiresAt         DateTime?
+  createdBy         String?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  project           Project?                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceCandidate   DiscoveryCandidate?     @relation("DiscoveryExclusionSourceCandidate", fields: [sourceCandidateId], references: [id], onDelete: SetNull)
+  user              User?                   @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([scope, projectId])
+  @@index([domain])
+  @@index([url])
+  @@index([expiresAt])
+  @@index([createdBy])
+}
+
+/// A project-scoped planning run. Write Jobs remain feature-gated and require an approved snapshot.
+model CrowdPlanRun {
+  id           String               @id @default(cuid())
+  projectId    String
+  projectRunId String
+  createdById  String?
+  status       CrowdPlanRunStatus   @default(collecting)
+  parameters   Json?
+  counters     Json?
+  cost         Json?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectRun   ProjectRun           @relation(fields: [projectRunId], references: [id], onDelete: Cascade)
+  createdBy    User?                @relation("CrowdPlanRunCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  plans        CrowdPlacementPlan[]
+
+  @@index([projectId, status, createdAt])
+  @@index([projectRunId])
+  @@index([createdById])
+}
+
+model CrowdPlacementPlan {
+  id                      String                   @id @default(cuid())
+  planRunId               String
+  projectId               String
+  projectRunId            String
+  siteId                  String
+  targetLinkId            String
+  seedUrl                 String?
+  status                  CrowdPlacementPlanStatus @default(collecting)
+  statusReason            String?
+  selectedOpportunityId   String?
+  selectedDraftRevisionId String?
+  activeApprovalId        String?                  @unique
+  policyVersion           String                   @default("crowd-shadow-v1")
+  riskFlags               String[]                 @default([])
+  collectionRequest       Json?
+  collectionQueuedAt      DateTime?
+  collectionStartedAt     DateTime?
+  collectionFinishedAt    DateTime?
+  queuedAt                DateTime?
+  submittedAt             DateTime?
+  nextVerificationAt      DateTime?
+  moderationDeadlineAt    DateTime?
+  publicVerifiedAt        DateTime?
+  verificationAttempt     Int                      @default(0)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  planRun                 CrowdPlanRun             @relation(fields: [planRunId], references: [id], onDelete: Cascade)
+  project                 Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectRun              ProjectRun               @relation(fields: [projectRunId], references: [id], onDelete: Cascade)
+  site                    Site                     @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  targetLink              TargetLink               @relation(fields: [targetLinkId], references: [id], onDelete: Restrict)
+  selectedOpportunity     CrowdOpportunity?        @relation("SelectedCrowdOpportunity", fields: [selectedOpportunityId], references: [id], onDelete: SetNull)
+  selectedDraftRevision   ForumDraftRevision?      @relation("SelectedForumDraftRevision", fields: [selectedDraftRevisionId], references: [id], onDelete: SetNull)
+  activeApproval          ForumApproval?           @relation("ActiveForumApproval", fields: [activeApprovalId], references: [id], onDelete: SetNull)
+  opportunities           CrowdOpportunity[]
+  draftRevisions          ForumDraftRevision[]
+  approvals               ForumApproval[]
+  verificationChecks      CrowdVerificationCheck[]
+  dispatchOutbox          CrowdDispatchOutbox[]
+
+  @@unique([projectRunId, targetLinkId, siteId])
+  @@index([planRunId, status])
+  @@index([projectId, status, createdAt])
+  @@index([siteId])
+  @@index([selectedOpportunityId])
+  @@index([selectedDraftRevisionId])
+  @@index([statusReason, collectionQueuedAt])
+  @@index([status, nextVerificationAt])
+}
+
+model CrowdOpportunity {
+  id                         String                        @id @default(cuid())
+  planId                     String
+  sourceDiscoveryCandidateId String?
+  canonicalUrl               String
+  contextType                String
+  engine                     String?
+  recommendedAction          CrowdOpportunityAction
+  status                     CrowdOpportunityStatus        @default(candidate)
+  relevanceScore             Float?
+  confidence                 Float?
+  reasonCodes                String[]                      @default([])
+  contextHash                String
+  termsPolicyHash            String
+  observedAt                 DateTime
+  createdAt                  DateTime                      @default(now())
+  updatedAt                  DateTime                      @updatedAt
+  plan                       CrowdPlacementPlan            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  sourceDiscoveryCandidate   DiscoveryCandidate?           @relation(fields: [sourceDiscoveryCandidateId], references: [id], onDelete: SetNull)
+  observations               CrowdOpportunityObservation[]
+  draftRevisions             ForumDraftRevision[]
+  approvals                  ForumApproval[]
+  selectedByPlans            CrowdPlacementPlan[]          @relation("SelectedCrowdOpportunity")
+
+  @@unique([planId, canonicalUrl, contextHash])
+  @@index([planId, status])
+  @@index([sourceDiscoveryCandidateId])
+}
+
+/// Append-only forum context evidence. A re-analysis creates a new row.
+model CrowdOpportunityObservation {
+  id              String           @id @default(cuid())
+  opportunityId   String
+  title           String?
+  contextExcerpt  String?
+  language        String?
+  activityAt      DateTime?
+  formAvailable   Boolean
+  isLocked        Boolean
+  moderationState String?
+  evidence        Json?
+  contextHash     String
+  analyzerVersion String
+  observedAt      DateTime
+  createdAt       DateTime         @default(now())
+  opportunity     CrowdOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId, observedAt])
+  @@index([contextHash])
+}
+
+model ForumDraftRevision {
+  id               String                 @id @default(cuid())
+  planId           String
+  opportunityId    String
+  revision         Int
+  action           CrowdOpportunityAction
+  title            String?
+  body             String
+  targetUrl        String
+  disclosure       String?
+  identityRef      String
+  contentHash      String
+  contextHash      String
+  generatorVersion String
+  policyVersion    String
+  evaluation       Json
+  cost             Json?
+  createdById      String?
+  createdAt        DateTime               @default(now())
+  plan             CrowdPlacementPlan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  opportunity      CrowdOpportunity       @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  createdBy        User?                  @relation("ForumDraftRevisionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvals        ForumApproval[]
+  selectedByPlans  CrowdPlacementPlan[]   @relation("SelectedForumDraftRevision")
+
+  @@unique([planId, revision])
+  @@index([opportunityId])
+  @@index([contentHash])
+  @@index([createdById])
+}
+
+model ForumApproval {
+  id                   String                  @id @default(cuid())
+  planId               String
+  opportunityId        String
+  draftRevisionId      String
+  decision             ForumApprovalDecision
+  operatorId           String
+  snapshotHash         String
+  scenarioId           String?
+  scenarioVersion      Int?
+  permissionEvidenceId String?
+  termsPolicyHash      String
+  policyVersion        String
+  writerId            String                  @default("legacy:ForumApproval")
+  sourceLane          String                  @default("LEGACY")
+  intentId            String?
+  runId               String?
+  cohortId            String?
+  mutationIntentId    String?
+  idempotencyKey       String                  @unique
+  requestDigest        String?
+  expiresAt            DateTime?
+  revokedAt            DateTime?
+  revocationReason     String?
+  comment              String?
+  createdAt            DateTime                @default(now())
+  plan                 CrowdPlacementPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  opportunity          CrowdOpportunity        @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  draftRevision        ForumDraftRevision      @relation(fields: [draftRevisionId], references: [id], onDelete: Restrict)
+  operator             User                    @relation("ForumApprovalOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  scenario             SiteScenario?           @relation(fields: [scenarioId], references: [id], onDelete: Restrict)
+  permissionEvidence   SitePermissionEvidence? @relation(fields: [permissionEvidenceId], references: [id], onDelete: Restrict)
+  activeForPlan        CrowdPlacementPlan?     @relation("ActiveForumApproval")
+  dispatchOutbox       CrowdDispatchOutbox?
+
+  @@index([planId, decision, revokedAt])
+  @@index([opportunityId])
+  @@index([draftRevisionId])
+  @@index([operatorId])
+  @@index([scenarioId])
+  @@index([permissionEvidenceId])
+}
+
+/// Transactional dispatch intent. It is blocked by default and may bind at most one controlled-write Job.
+model CrowdDispatchOutbox {
+  id                  String                 @id @default(cuid())
+  planId              String
+  approvalId          String                 @unique
+  state               CrowdDispatchState     @default(blocked)
+  adapterKey          String?
+  action              CrowdOpportunityAction
+  payload             Json
+  snapshotHash        String
+  dedupeKey           String                 @unique
+  blockedReasons      String[]               @default([])
+  attemptCount        Int                    @default(0)
+  vnextPreparationAttempts Int               @default(0)
+  jobId               String?                @unique
+  placementConveyorId String?                @unique
+  availableAt         DateTime?
+  queueDeliveredAt    DateTime?
+  mutationStartedAt   DateTime?
+  mutationAttempt     Int?
+  reconcileRequiredAt DateTime?
+  dispatchedAt        DateTime?
+  lastError           String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  plan                CrowdPlacementPlan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  approval            ForumApproval          @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  job                 Job?                   @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  placementConveyor   PlacementConveyor?     @relation(fields: [placementConveyorId], references: [id], onDelete: Restrict)
+
+  @@index([planId, state, createdAt])
+  @@index([state, availableAt])
+}
+
+/// Append-only public/moderation verification history.
+model CrowdVerificationCheck {
+  id                String                  @id @default(cuid())
+  planId            String
+  jobId             String?
+  attempt           Int                     @default(0)
+  status            CrowdVerificationStatus
+  permalink         String?
+  externalPostId    String?
+  expectedTargetUrl String
+  expectedLinkFound Boolean                 @default(false)
+  evidence          Json?
+  reason            String?
+  checkedAt         DateTime
+  createdAt         DateTime                @default(now())
+  plan              CrowdPlacementPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  job               Job?                    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([planId, checkedAt])
+  @@index([status, checkedAt])
+  @@index([jobId, checkedAt])
+}
+
+model AhrefsMetricCache {
+  id             String   @id @default(cuid())
+  provider       String   @default("ahrefs")
+  domain         String
+  url            String?
+  metrics        Json
+  fetchedAt      DateTime @default(now())
+  expiresAt      DateTime
+  rawResponseRef String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([provider, domain, url])
+  @@index([domain])
+  @@index([expiresAt])
+}
+
+model SiteStatusHistory {
+  id        String      @id @default(cuid())
+  siteId    String
+  from      SiteStatus?
+  to        SiteStatus
+  reason    String?
+  createdAt DateTime    @default(now())
+  site      Site        @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model Job {
+  id                         String                    @id @default(cuid())
+  projectId                  String
+  projectRunId               String?
+  siteId                     String
+  targetLinkId               String?
+  proxyEndpointId            String?
+  emailAccountId             String?
+  sitePublishingCredentialId String?
+  sitePermissionEvidenceId   String?
+  status                     JobStatus                 @default(queued)
+  purpose                    JobPurpose                @default(production_placement)
+  executorType               ExecutorType              @default(playwright)
+  priority                   Int                       @default(0)
+  attempt                    Int                       @default(0)
+  maxAttempts                Int                       @default(3)
+  timeoutSeconds             Int                       @default(180)
+  fallbackAction             FallbackAction            @default(none)
+  finalReason                String?
+  selectionReason            String?
+  writerId                   String                    @default("legacy:Job")
+  sourceLane                 String                    @default("LEGACY")
+  intentId                   String?
+  runId                      String?
+  cohortId                   String?
+  policyVersion              String?
+  mutationIntentId           String?
+  queuedAt                   DateTime                  @default(now())
+  startedAt                  DateTime?
+  finishedAt                 DateTime?
+  createdAt                  DateTime                  @default(now())
+  updatedAt                  DateTime                  @updatedAt
+  project                    Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectRun                 ProjectRun?               @relation(fields: [projectRunId], references: [id], onDelete: SetNull)
+  site                       Site                      @relation(fields: [siteId], references: [id])
+  targetLink                 TargetLink?               @relation(fields: [targetLinkId], references: [id], onDelete: SetNull)
+  proxyEndpoint              ProxyEndpoint?            @relation(fields: [proxyEndpointId], references: [id], onDelete: SetNull)
+  emailAccount               EmailAccount?             @relation(fields: [emailAccountId], references: [id], onDelete: SetNull)
+  sitePublishingCredential   SitePublishingCredential? @relation(fields: [sitePublishingCredentialId], references: [id], onDelete: Restrict)
+  sitePermissionEvidence     SitePermissionEvidence?   @relation(fields: [sitePermissionEvidenceId], references: [id], onDelete: Restrict)
+  placement                  Placement?
+  errors                     ErrorRecord[]
+  captchaAttempts            CaptchaAttempt[]
+  checkRun                   SiteCheckRun?
+  resourceLeases             ResourceLease[]
+  publicLinkEvidenceSites    Site[]                    @relation("SitePublicLinkEvidenceJob")
+  cmsCanaryRunItem           CmsCanaryRunItem?
+  crowdDispatchOutbox        CrowdDispatchOutbox?
+  crowdVerificationChecks    CrowdVerificationCheck[]
+
+  @@unique([projectRunId, siteId])
+  @@index([projectId, siteId])
+  @@index([projectRunId, status])
+  @@index([status, priority])
+  @@index([sitePublishingCredentialId])
+  @@index([sitePermissionEvidenceId])
+}
+
+model Placement {
+  id                   String           @id @default(cuid())
+  projectId            String
+  siteId               String
+  jobId                String           @unique
+  profileUrl           String?
+  placedUrl            String
+  anchor               String?
+  fallbackAction       FallbackAction   @default(none)
+  status               String           @default("succeeded")
+  publicLinkClass      PublicLinkClass?
+  publicLinkReason     String?
+  publicLinkVerifiedAt DateTime?
+  writerId             String           @default("legacy:Placement")
+  sourceLane           String           @default("LEGACY")
+  intentId             String?
+  runId                String?
+  cohortId             String?
+  policyVersion        String?
+  mutationIntentId     String?
+  placedAt             DateTime         @default(now())
+  createdAt            DateTime         @default(now())
+  project              Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  site                 Site             @relation(fields: [siteId], references: [id])
+  job                  Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([publicLinkClass, placedAt])
+}
+
+model ErrorRecord {
+  id                         String                @id @default(cuid())
+  projectId                  String?
+  siteId                     String?
+  jobId                      String?
+  stage                      String
+  message                    String
+  type                       String                @default("runtime")
+  screenshotPath             String?
+  tracePath                  String?
+  logPath                    String?
+  htmlFragment               String?
+  diagnosticClass            String?
+  repairRecommendation       RepairRecommendation?
+  repairRecommendationReason String?
+  diagnosticsSource          String?
+  diagnosedAt                DateTime?
+  context                    Json?
+  createdAt                  DateTime              @default(now())
+  project                    Project?              @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  site                       Site?                 @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  job                        Job?                  @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  checkRuns                  SiteCheckRun[]
+
+  @@index([jobId, type, createdAt])
+}
+
+model SiteCheckRun {
+  id                         String                @id @default(cuid())
+  siteId                     String
+  scenarioId                 String?
+  jobId                      String?               @unique
+  errorRecordId              String?
+  trigger                    SiteCheckTrigger      @default(manual)
+  status                     SiteCheckStatus       @default(queued)
+  scheduledFor               DateTime              @default(now())
+  startedAt                  DateTime?
+  finishedAt                 DateTime?
+  stage                      String?
+  errorType                  String?
+  message                    String?
+  diagnosticClass            String?
+  repairRecommendation       RepairRecommendation?
+  repairRecommendationReason String?
+  diagnosticsSource          String?
+  repairReviewStatus         RepairReviewStatus?
+  repairReviewNote           String?
+  repairReviewedBy           String?
+  repairReviewedAt           DateTime?
+  screenshotPath             String?
+  tracePath                  String?
+  logPath                    String?
+  htmlFragment               String?
+  createdAt                  DateTime              @default(now())
+  updatedAt                  DateTime              @updatedAt
+  site                       Site                  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  scenario                   SiteScenario?         @relation(fields: [scenarioId], references: [id], onDelete: SetNull)
+  job                        Job?                  @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  errorRecord                ErrorRecord?          @relation(fields: [errorRecordId], references: [id], onDelete: SetNull)
+
+  @@index([status, scheduledFor])
+  @@index([siteId, createdAt])
+}
+
+model StopList {
+  id        String   @id @default(cuid())
+  projectId String
+  value     String
+  kind      String   @default("domain")
+  reason    String?
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, value])
+}
+
+model ProxyPool {
+  id                       String          @id @default(cuid())
+  name                     String
+  provider                 String?
+  type                     String?
+  status                   String          @default("active")
+  allowedUse               String?
+  errorCount               Int             @default(0)
+  costModel                String?
+  perUseCostUsd            Decimal?        @db.Decimal(12, 6)
+  perUseSafeMaximumUsd     Decimal?        @db.Decimal(12, 6)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  endpoints                ProxyEndpoint[]
+}
+
+model ProxyEndpoint {
+  id             String          @id @default(cuid())
+  poolId         String?
+  host           String
+  port           Int
+  protocol       String          @default("http")
+  provider       String?
+  type           String?
+  country        String?
+  status         String          @default("candidate")
+  allowedUse     String?
+  usernameMasked String?
+  secretRef      String?         @unique
+  errorCount     Int             @default(0)
+  lastCheckedAt  DateTime?
+  sourceFile     String?
+  notes          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  pool           ProxyPool?      @relation(fields: [poolId], references: [id], onDelete: SetNull)
+  jobs           Job[]
+  resourceLeases ResourceLease[]
+
+  @@unique([host, port, protocol])
+  @@index([status])
+  @@index([poolId, status])
+}
+
+model EmailAccount {
+  id             String                  @id @default(cuid())
+  email          String                  @unique
+  provider       String?
+  status         EmailStatus             @default(available)
+  projectId      String?
+  secretRef      String?                 @unique
+  sourceFile     String?
+  notes          String?
+  imapHealthStatus String?
+  imapHealthCheckedAt DateTime?
+  imapHealthSecretRef String?
+  imapHealthLeaseUntil DateTime?
+  imapHealthToken String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  jobs           Job[]
+  resourceLeases ResourceLease[]
+  siteAccounts   SiteAccountCredential[]
+  registrationMailboxLeases RegistrationMailboxLease[]
+  registrationMailReservationReceipts RegistrationMailReservationReceipt[]
+}
+
+model ResourceLease {
+  id              String              @id @default(cuid())
+  kind            ResourceLeaseKind
+  resourceId      String
+  status          ResourceLeaseStatus @default(active)
+  projectId       String
+  jobId           String?
+  siteId          String?
+  proxyEndpointId String?
+  emailAccountId  String?
+  reason          String?
+  scope           String?
+  ownerId         String?
+  generation      Int                 @default(1)
+  policyVersion   String?
+  writerId         String              @default("legacy:ResourceLease")
+  sourceLane       String              @default("LEGACY")
+  intentId         String?
+  runId            String?
+  cohortId         String?
+  mutationIntentId String?
+  expiresAt       DateTime
+  releasedAt      DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  project         Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  job             Job?                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  site            Site?               @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  proxyEndpoint   ProxyEndpoint?      @relation(fields: [proxyEndpointId], references: [id], onDelete: Cascade)
+  emailAccount    EmailAccount?       @relation(fields: [emailAccountId], references: [id], onDelete: Cascade)
+
+  @@index([kind, resourceId, status])
+  @@index([status, expiresAt])
+  @@index([projectId])
+  @@index([jobId])
+}
+
+model CaptchaAttempt {
+  id        String   @id @default(cuid())
+  jobId     String?
+  provider  String
+  type      String
+  status    String
+  attempts  Int      @default(1)
+  cost      Decimal? @db.Decimal(12, 6)
+  createdAt DateTime @default(now())
+  job       Job?     @relation(fields: [jobId], references: [id], onDelete: SetNull)
+}
+
+model Report {
+  id        String       @id @default(cuid())
+  projectId String
+  format    ReportFormat @default(xlsx)
+  filePath  String
+  summary   Json?
+  createdBy String?
+  createdAt DateTime     @default(now())
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// One owner-approved additional recovery login for a submitted credential whose recovery login did not prove the
+/// account. Additive and immutable in its binding: after creation only the guarded status transition
+/// (APPROVED_NOT_STARTED -> CONSUMED | REVOKED) and its consumption or revocation fields are written. It never reopens,
+/// edits or deletes the history it is bound to. One record admits exactly one recovery conveyor; a later login needs a
+/// new record bound to the latest history.
+model AccountRecoveryReauthorization {
+  id                           String    @id @default(cuid())
+  credentialId                 String
+  siteId                       String
+  projectId                    String
+  originalRegistrationIntentId String
+  originalRunId                String
+  priorConveyorId              String
+  priorAttemptId               String
+  priorLoginIntentId           String
+  priorOutcomeCode             String
+  requestKey                   String    @unique
+  releaseSha                   String
+  approvedByUserId             String
+  ownerDecisionRef             String
+  reason                       String
+  approvedAt                   DateTime  @default(now())
+  expiresAt                    DateTime
+  authorizationHash            String    @unique
+  status                       String    @default("APPROVED_NOT_STARTED")
+  consumedAt                   DateTime?
+  consumedByConveyorId         String?   @unique
+  revokedAt                    DateTime?
+  revokedByUserId              String?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+  credential                   SiteAccountCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  approvedBy                   User      @relation("AccountRecoveryReauthorizationApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([credentialId, status])
+}
+
+/// One owner-approved activation of a submitted browser account's e-mail (account-activation-authorization.ts). It binds
+/// the credential's lineage, the exact mail reservation lifecycle the registration used, the credential's latest used
+/// recovery login and the approved release, and is the explicit capability for exactly one MAGIC_LINK
+/// EMAIL_VERIFICATION_SUBMIT. The mail wait and the submit admission are each claimed once on this row.
+model AccountActivationAuthorization {
+  id                           String    @id @default(cuid())
+  credentialId                 String
+  siteId                       String
+  projectId                    String
+  originalRegistrationIntentId String
+  originalRunId                String
+  reservationLifecycleId       String
+  reservationReceiptId         String
+  emailAccountId               String
+  recipientHash                String
+  priorConveyorId              String
+  priorAttemptId               String
+  priorLoginIntentId           String
+  priorOutcomeCode             String
+  requestKey                   String    @unique
+  releaseSha                   String
+  approvedByUserId             String
+  ownerDecisionRef             String
+  reason                       String
+  approvedAt                   DateTime  @default(now())
+  expiresAt                    DateTime
+  authorizationHash            String    @unique
+  status                       String    @default("APPROVED_NOT_STARTED")
+  consumedAt                   DateTime?
+  consumedByConveyorId         String?   @unique
+  revokedAt                    DateTime?
+  revokedByUserId              String?
+  mailWaitWorkRef              String?   @unique
+  mailWaitStartedAt            DateTime?
+  submitMutationIntentId       String?   @unique
+  submitAdmittedAt             DateTime?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+  credential                   SiteAccountCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  approvedBy                   User      @relation("AccountActivationAuthorizationApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([credentialId, status])
+  @@index([reservationLifecycleId])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model LegacyHistoryRecord {
+  id            String             @id @default(cuid())
+  sourceRef     String             @unique
+  kind          LegacyHistoryKind
+  status        LegacyImportStatus @default(staged)
+  domain        String?
+  projectNumber String?
+  targetUrl     String?
+  placedUrl     String?
+  anchor        String?
+  stage         String?
+  message       String?
+  artifactPath  String?
+  raw           Json
+  placementId   String?
+  errorRecordId String?
+  importedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([kind, status])
+  @@index([domain])
+}

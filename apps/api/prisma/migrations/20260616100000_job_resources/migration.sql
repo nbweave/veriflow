@@ -1,0 +1,9 @@
+ALTER TABLE "Site"
+ADD COLUMN "requiresProxy" BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE "Job"
+ADD COLUMN "emailAccountId" TEXT;
+
+ALTER TABLE "Job"
+ADD CONSTRAINT "Job_emailAccountId_fkey"
+FOREIGN KEY ("emailAccountId") REFERENCES "EmailAccount"("id") ON DELETE SET NULL ON UPDATE CASCADE;

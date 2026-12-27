@@ -1,0 +1,116 @@
+# Isolated local-test data plane for mission VERIFLOW-OFFLINE-VERIFICATION-20260909.
+# Do NOT use the inherited root docker-compose.yml: it binds Caddy to :80/:443,
+# defaults VERIFLOW_BUILD_SHA to "unknown" (F-BOOT-01), and uses shared volume names.
+#
+# Project name MUST be veriflowov20260909. Ports bind 127.0.0.1 only.
+# Runtime containers attach only to the internal network (no default gateway).
+# Image pulls happen on the host daemon BEFORE this file is started.
+
+name: veriflowov20260909
+
+networks:
+  # No default gateway. App/worker/browser/fixture/probe live only here.
+  ov_internal:
+    name: veriflowov20260909_internal
+    driver: bridge
+    internal: true
+  # Host publish path for postgres/redis only. Those daemons do not initiate
+  # paid provider calls. Runtime app containers must NOT join this network.
+  ov_edge:
+    name: veriflowov20260909_edge
+    driver: bridge
+
+volumes:
+  ov_pgdata:
+    name: veriflowov20260909_pgdata
+  ov_redisdata:
+    name: veriflowov20260909_redisdata
+  ov_fixturedata:
+    name: veriflowov20260909_fixturedata
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:979c4379dd698aba0b890599a6104e082035f98ef31d9b9291ec22f2b13059ca
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ov_pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${OV_POSTGRES_HOST_PORT:-15432}:5432"
+    networks:
+      - ov_internal
+      - ov_edge
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine@sha256:09160599abd229764c0fb44cb6be640294e1d360a54b19985ab4843dcf2d90f1
+    restart: "no"
+    command: ["redis-server", "--appendonly", "yes", "--bind", "0.0.0.0", "--protected-mode", "no"]
+    volumes:
+      - ov_redisdata:/data
+    ports:
+      - "127.0.0.1:${OV_REDIS_HOST_PORT:-16379}:6379"
+    networks:
+      - ov_internal
+      - ov_edge
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Isolation probe only. No published ports. Started with --profile probe.
+  # busybox ships wget/nc/nslookup so the probe does not need apk (apk would
+  # require outbound access, which this network must not have).
+  probe:
+    profiles: ["probe"]
+    image: busybox:1.37.0@sha256:9db7b59979c38555a39def84a31fb98b5296952f9e3afd4f6f11f05b07adfab0
+    restart: "no"
+    command: ["sleep", "infinity"]
+    networks:
+      - ov_internal
+
+  fixture:
+    profiles: ["fixture"]
+    image: veriflow/fixture:${VERIFLOW_BUILD_SHA:-offline-verification-unstamped}
+    build:
+      context: ../../..
+      dockerfile: apps/fixture/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: "no"
+    environment:
+      FIXTURE_PORT: 3310
+      FIXTURE_HOSTNAME: ${FIXTURE_HOSTNAME:-fixture.example.test}
+      FIXTURE_PUBLIC_ORIGIN: ${FIXTURE_PUBLIC_ORIGIN:-http://fixture.example.test:3310}
+      FIXTURE_ADMIN_TOKEN: ${FIXTURE_ADMIN_TOKEN}
+      FIXTURE_SESSION_SECRET: ${FIXTURE_SESSION_SECRET}
+      FIXTURE_STORAGE_PATH: /app/data/fixture.json
+      FIXTURE_MAX_USERS: 20
+      FIXTURE_SESSION_TTL_SECONDS: 3600
+      FIXTURE_RATE_LIMIT_REGISTER: 10/60
+      FIXTURE_RATE_LIMIT_LOGIN: 20/60
+      FIXTURE_RATE_LIMIT_RESET: 3/60
+      FIXTURE_TRUST_PROXY_HEADERS: "false"
+    volumes:
+      - ov_fixturedata:/app/data
+    ports:
+      - "127.0.0.1:${OV_FIXTURE_HOST_PORT:-13310}:3310"
+    networks:
+      ov_internal:
+        aliases:
+          - fixture.example.test
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3310/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

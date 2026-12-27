@@ -1,0 +1,32 @@
+{
+  "name": "@veriflow/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:dev": "tsx watch src/main.ts",
+    "captcha:canary": "node dist/scripts/check-captcha-runtime.js",
+    "sprint500:data-prep": "tsx src/scripts/run-sprint500-data-prep.ts",
+    "sprint500:registration-map-backfill": "SPRINT500_DATA_PREP_MODE=maps tsx src/scripts/run-sprint500-data-prep.ts",
+    "sprint500:email-imap-preflight": "SPRINT500_DATA_PREP_MODE=emails tsx src/scripts/run-sprint500-data-prep.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --root ../.. apps/worker"
+  },
+  "dependencies": {
+    "@veriflow/shared": "workspace:*",
+    "bullmq": "^5.65.0",
+    "imapflow": "^1.4.1",
+    "mailparser": "^3.9.10",
+    "playwright": "1.61.1"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.4.6",
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.13"
+  }
+}

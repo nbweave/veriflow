@@ -1,0 +1,261 @@
+# Isolated local-test runtime for mission VERIFLOW-REQUIRED-CHECKBOX-FIX-20260910.
+# Do NOT use the inherited root docker-compose.yml: it binds Caddy to :80/:443,
+# defaults VERIFLOW_BUILD_SHA to "unknown" (F-BOOT-01), and uses shared volume names.
+#
+# Project name MUST be veriflowchkbox20260910. Host publishes 127.0.0.1 only.
+# Runtime containers attach only to the internal network (no default gateway).
+# Image pulls happen on the host daemon BEFORE this file is started.
+
+name: veriflowchkbox20260910
+
+networks:
+  e2e_internal:
+    name: ${E2E_RESOURCE_PREFIX:-veriflowchkbox20260910}_internal
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        # Pinned so the internal network is deterministic, but overridable: two scoped projects cannot both
+        # claim one subnet, and the failure is a refusal to create the network rather than a silent share.
+        - subnet: ${E2E_INTERNAL_SUBNET:-172.30.210.0/24}
+  e2e_edge:
+    name: ${E2E_RESOURCE_PREFIX:-veriflowchkbox20260910}_edge
+    driver: bridge
+
+volumes:
+  e2e_pgdata:
+    name: ${E2E_RESOURCE_PREFIX:-veriflowchkbox20260910}_pgdata
+  e2e_redisdata:
+    name: ${E2E_RESOURCE_PREFIX:-veriflowchkbox20260910}_redisdata
+  e2e_fixturedata:
+    name: ${E2E_RESOURCE_PREFIX:-veriflowchkbox20260910}_fixturedata
+  e2e_caddydata:
+    name: ${E2E_RESOURCE_PREFIX:-veriflowchkbox20260910}_caddydata
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:979c4379dd698aba0b890599a6104e082035f98ef31d9b9291ec22f2b13059ca
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - e2e_pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${E2E_POSTGRES_HOST_PORT:-25432}:5432"
+    networks:
+      - e2e_internal
+      - e2e_edge
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine@sha256:09160599abd229764c0fb44cb6be640294e1d360a54b19985ab4843dcf2d90f1
+    restart: "no"
+    command: ["redis-server", "--appendonly", "yes", "--bind", "0.0.0.0", "--protected-mode", "no"]
+    volumes:
+      - e2e_redisdata:/data
+    ports:
+      - "127.0.0.1:${E2E_REDIS_HOST_PORT:-26379}:6379"
+    networks:
+      - e2e_internal
+      - e2e_edge
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  probe:
+    profiles: ["probe"]
+    image: busybox:1.37.0@sha256:9db7b59979c38555a39def84a31fb98b5296952f9e3afd4f6f11f05b07adfab0
+    restart: "no"
+    command: ["sleep", "infinity"]
+    networks:
+      - e2e_internal
+
+  fixture:
+    image: veriflow/fixture:${VERIFLOW_BUILD_SHA:-isolated-e2e-unstamped}
+    build:
+      context: ../../..
+      dockerfile: apps/fixture/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: "no"
+    environment:
+      FIXTURE_PORT: 3310
+      FIXTURE_HOSTNAME: fixture.example.test
+      FIXTURE_PUBLIC_ORIGIN: https://fixture.example.test
+      FIXTURE_ADMIN_TOKEN: ${FIXTURE_ADMIN_TOKEN}
+      FIXTURE_SESSION_SECRET: ${FIXTURE_SESSION_SECRET}
+      FIXTURE_STORAGE_PATH: /app/data/fixture.json
+      FIXTURE_MAX_USERS: 20
+      FIXTURE_SESSION_TTL_SECONDS: 3600
+      FIXTURE_RATE_LIMIT_REGISTER: 10/60
+      FIXTURE_RATE_LIMIT_LOGIN: 20/60
+      FIXTURE_RATE_LIMIT_RESET: 3/60
+      FIXTURE_TRUST_PROXY_HEADERS: "true"
+    volumes:
+      - ${E2E_RUNTIME_DIR:-/tmp/veriflow-required-checkbox-fix-20260910}/fixture-data:/app/data
+    ports:
+      - "127.0.0.1:${E2E_FIXTURE_HOST_PORT:-23310}:3310"
+    networks:
+      e2e_internal:
+        aliases:
+          - fixture
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3310/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  fixture-tls:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: "no"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - e2e_caddydata:/data
+    networks:
+      e2e_internal:
+        # Must sit inside E2E_INTERNAL_SUBNET. The product validates this address as the controlled private
+        # host, so it is pinned rather than dynamic -- but it has to move with the subnet.
+        ipv4_address: ${E2E_FIXTURE_IPV4:-172.30.210.10}
+        aliases:
+          - fixture.example.test
+    depends_on:
+      fixture:
+        condition: service_healthy
+
+  api:
+    image: veriflow/api:${VERIFLOW_BUILD_SHA:-isolated-e2e-unstamped}
+    build:
+      context: ../../..
+      dockerfile: apps/api/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: "no"
+    env_file:
+      - ${E2E_ENV_FILE:-/tmp/veriflow-required-checkbox-fix-20260910/.env.local}
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      REDIS_URL: redis://redis:6379
+      API_PORT: "4000"
+      AUTH_COOKIE_SECURE: "false"
+      VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA}
+      VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+      REPORTS_DIR: /app/reports
+      PLATFORM_ARTIFACTS_DIR: /app/artifacts
+      WORKER_HEARTBEAT_FILE: /app/artifacts/worker-heartbeat.json
+      WORKER_HEARTBEAT_MAX_AGE_MS: "45000"
+      SECRETS_DIR: /app/storage/secrets
+      INTERNAL_API_URL: http://api:4000
+      API_BASE_URL: http://api:4000/api
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:24000/api
+      E2E_FIXTURE_PUBLIC_ORIGIN: https://fixture.example.test
+      E2E_FIXTURE_INTERNAL_ORIGIN: http://fixture:3310
+      DISCOVERY_AHREFS_RETRY_ATTEMPTS: "1"
+      WORKER_SECRET_READER_GID: "1001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ${E2E_RUNTIME_DIR:-/tmp/veriflow-required-checkbox-fix-20260910}/reports:/app/reports
+      - ${E2E_RUNTIME_DIR:-/tmp/veriflow-required-checkbox-fix-20260910}/artifacts:/app/artifacts
+      - ${E2E_RUNTIME_DIR:-/tmp/veriflow-required-checkbox-fix-20260910}/storage:/app/storage
+    ports:
+      - "127.0.0.1:${E2E_API_HOST_PORT:-24000}:4000"
+    networks:
+      - e2e_internal
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  worker:
+    image: veriflow/worker-e2e:${VERIFLOW_BUILD_SHA:-isolated-e2e-unstamped}
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: "no"
+    init: true
+    user: "0:0"
+    entrypoint: ["/entrypoint.sh"]
+    cap_add:
+      - SYS_CHROOT
+      - SETUID
+      - SETGID
+    security_opt:
+      - seccomp=../../../infra/security/playwright-seccomp.json
+    shm_size: "2gb"
+    env_file:
+      - ${E2E_ENV_FILE:-/tmp/veriflow-required-checkbox-fix-20260910/.env.local}
+    environment:
+      REDIS_URL: redis://redis:6379
+      API_BASE_URL: http://api:4000/api
+      WORKER_CALLBACK_TOKEN: ${WORKER_CALLBACK_TOKEN}
+      WORKER_CONCURRENCY: "1"
+      WORKER_ARTIFACTS_DIR: /app/artifacts
+      PLATFORM_ARTIFACTS_DIR: /app/artifacts
+      WORKER_HEARTBEAT_FILE: /app/artifacts/worker-heartbeat.json
+      WORKER_HEARTBEAT_INTERVAL_MS: "10000"
+      WORKER_HEARTBEAT_MAX_AGE_MS: "45000"
+      VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA}
+      VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+      SECRETS_DIR: /app/storage/secrets
+      FULFILLMENT_AUTH_STATE_DIR: /app/storage/secrets/fulfillment_auth
+      WORKER_CONTROLLED_PRIVATE_HOSTS: fixture.example.test
+      CANONICAL_CONTROLLED_FIXTURE_ORIGIN: https://fixture.example.test
+      CANONICAL_CONTROLLED_FIXTURE_IPV4: ${E2E_FIXTURE_IPV4:-172.30.210.10}
+      CADDY_ROOT_CA: /caddy/caddy/pki/authorities/local/root.crt
+      NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+      BROWSER_POOL_MAX_BROWSERS: "1"
+      BROWSER_POOL_MAX_CONTEXTS_PER_BROWSER: "1"
+      OPENAI_API_KEY: ""
+      OPENAI_API_BASE_URL: http://127.0.0.1:9
+      AI_PROVIDER_ENABLED: "false"
+      BROWSER_EXECUTION_ENABLED: "true"
+      REGISTRATION_MUTATION_ENABLED: "true"
+      PLACEMENT_MUTATION_ENABLED: "true"
+      TYPED_API_EXECUTION_ENABLED: "false"
+      LEGACY_EXECUTOR_ENABLED: "false"
+      CAPTCHA_PROVIDER: ""
+      CAPMONSTER_API_BASE_URL: http://127.0.0.1:9
+      CAPGURU_API_BASE_URL: http://127.0.0.1:9
+      RUCAPTCHA_API_BASE_URL: http://127.0.0.1:9
+      PLACEMENT_SUCCESS_POLICY: prefer_public_fallback_persisted
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      fixture-tls:
+        condition: service_started
+    volumes:
+      - ${E2E_RUNTIME_DIR:-/tmp/veriflow-required-checkbox-fix-20260910}/artifacts:/app/artifacts
+      - ${E2E_RUNTIME_DIR:-/tmp/veriflow-required-checkbox-fix-20260910}/storage/secrets:/app/storage/secrets
+      - e2e_caddydata:/caddy:ro
+      - ./worker-entrypoint.sh:/entrypoint.sh:ro
+    networks:
+      - e2e_internal
+    healthcheck:
+      test: ["CMD", "node", "dist/healthcheck.js"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    stop_grace_period: 16m

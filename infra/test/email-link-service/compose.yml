@@ -1,0 +1,326 @@
+# SYNTHETIC HARNESS (W1 email-link service): ONE disposable namespace per scenario. Started only by run-scenario.sh.
+# Never the inherited root docker-compose.yml. No host ports, no edge network, no registry pulls (pull_policy never).
+# Every container joins exactly one `internal: true` network with an RFC1918 subnet, so nothing here can reach
+# anything outside this namespace. Names, network and volumes all carry ${ELK_NS} (elk + 8 hex), owned by this run.
+name: ${ELK_NS:?}
+
+x-common: &common
+  pull_policy: never
+  restart: "no"
+  networks: [internal]
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:17-alpine@sha256:979c4379dd698aba0b890599a6104e082035f98ef31d9b9291ec22f2b13059ca
+    env_file: ["${ELK_RUN:?}/env/postgres.env"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    mem_limit: 768m
+    pids_limit: 256
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"], interval: 2s, timeout: 3s, retries: 60 }
+
+  redis:
+    <<: *common
+    image: redis:8-alpine@sha256:09160599abd229764c0fb44cb6be640294e1d360a54b19985ab4843dcf2d90f1
+    command: [redis-server, --appendonly, "yes", --bind, 0.0.0.0, --protected-mode, "no"]
+    volumes: ["redisdata:/data"]
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 2s, timeout: 3s, retries: 60 }
+
+  # The W1a synthetic SMTP + implicit-TLS IMAP server (Node built-ins only), read-only rootfs, no capabilities.
+  mail:
+    <<: *common
+    image: node:24-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: [node, /harness/mail-server.mjs]
+    environment:
+      MAIL_TLS_KEY_FILE: /run/elk-mail-private/tls.key
+      MAIL_TLS_CERT_FILE: /run/elk-mail-private/tls.crt
+      MAIL_USERS_FILE: /run/elk-mail-private/users.json
+      MAIL_ORACLE_FILE: /mail-data/oracle.json
+      MAIL_BIND_HOST: 0.0.0.0
+      MAIL_SMTP_PORT: "2525"
+      MAIL_IMAP_PORT: "993"
+      MAIL_SCENARIO: ${ELK_MAIL_SCENARIO:?}
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/mail-private:/run/elk-mail-private:ro"
+      - "${ELK_RUN:?}/mail-data:/mail-data"
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      internal:
+        aliases: [imap.mail.veriflow.test, smtp.mail.veriflow.test]
+
+  fixture:
+    <<: *common
+    image: ${ELK_FIXTURE_TAG:?}
+    user: "1000:1000"
+    entrypoint: [node, /harness/fixture-oracle.cjs]
+    environment:
+      ELK_NAMESPACE: ${ELK_NS:?}
+      ELK_SCENARIO: ${ELK_SCENARIO:?}
+      # existing-account: how many ORIGINAL accounts the setup seam creates through /register (the oracle's ceiling).
+      ELK_FIXTURE_SETUP_ACCOUNTS: ${ELK_FIXTURE_SETUP_ACCOUNTS:-1}
+      FIXTURE_PORT: "3310"
+      FIXTURE_HOSTNAME: fixture.example.test
+      FIXTURE_PUBLIC_ORIGIN: https://fixture.example.test
+      FIXTURE_ADMIN_TOKEN: ""
+      # existing-account wrong-subject only: 2 (the selected and one other original account); every other scenario 1.
+      FIXTURE_MAX_USERS: ${ELK_FIXTURE_MAX_USERS:-1}
+      FIXTURE_SESSION_TTL_SECONDS: "3600"
+      FIXTURE_RATE_LIMIT_REGISTER: ${ELK_FIXTURE_REGISTER_LIMIT:-1/3600}
+      # existing-account only: the proof login and the later placement project's login (2); every other scenario 1.
+      FIXTURE_RATE_LIMIT_LOGIN: ${ELK_FIXTURE_LOGIN_LIMIT:-1/3600}
+      FIXTURE_TRUST_PROXY_HEADERS: "true"
+      FIXTURE_EMAIL_VERIFICATION: ${ELK_FIXTURE_EMAIL_VERIFICATION:?}
+      FIXTURE_EMAIL_DELIVERY: ${ELK_FIXTURE_EMAIL_DELIVERY:?}
+      FIXTURE_SMTP_HOST: ${ELK_FIXTURE_SMTP_HOST-}
+      FIXTURE_SMTP_PORT: "2525"
+      FIXTURE_EMAIL_VERIFICATION_TTL_SECONDS: "900"
+      FIXTURE_EMAIL_VERIFICATION_SHAPE: link
+      # W1c controls only (empty = the fixture's default): A2 login-before-verify, the pending page's login link, and
+      # the untrusted-redirect bounce of a valid link (uncertain dispatch). Existing fixture options, unchanged.
+      FIXTURE_EMAIL_VERIFICATION_LOGIN_BEFORE_VERIFY: ${ELK_FIXTURE_LOGIN_BEFORE_VERIFY-}
+      FIXTURE_EMAIL_VERIFICATION_PENDING_LOGIN_LINK: ${ELK_FIXTURE_PENDING_LOGIN_LINK-}
+      FIXTURE_EMAIL_VERIFICATION_REDIRECT_ORIGIN: ${ELK_FIXTURE_REDIRECT_ORIGIN-}
+      # existing-account only (empty = off, the path is 404): the SYNTHETIC FIXTURE's own authenticated identity
+      # resource, "session" (positive) or "public" (negative control). No real site offers or is assumed to offer it.
+      FIXTURE_ACCOUNT_PROOF_RESOURCE: ${ELK_FIXTURE_PROOF_RESOURCE-}
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/fixture-private:/run/elk-fixture-private:ro"
+      - "${ELK_RUN:?}/fixture-data:/app/data"
+    mem_limit: 256m
+    pids_limit: 64
+
+  fixture-tls:
+    <<: *common
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    volumes:
+      - "${ELK_RUN:?}/harness/Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddydata:/data"
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      internal:
+        ipv4_address: ${ELK_FIXTURE_IPV4:?}
+        aliases: [fixture.example.test]
+
+  api:
+    <<: *common
+    image: ${ELK_APP_TAG:?}
+    user: "0:0"
+    working_dir: /app/apps/api
+    command: [node, dist/src/main.js]
+    env_file: ["${ELK_RUN:?}/env/api.env"]
+    environment:
+      VERIFLOW_BUILD_SHA: ${ELK_SOURCE_COMMIT:?}
+      API_PORT: "4000"
+      INTERNAL_API_URL: http://api:4000
+      API_BASE_URL: http://api:4000/api
+      REDIS_URL: redis://redis:6379
+      PLATFORM_ARTIFACTS_DIR: /app/artifacts
+      WORKER_HEARTBEAT_FILE: /app/artifacts/worker-heartbeat.json
+      WORKER_HEARTBEAT_MAX_AGE_MS: "45000"
+      REPORTS_DIR: /app/reports
+      SECRETS_DIR: /app/storage/secrets
+      WORKER_SECRET_READER_GID: "1001"
+      BROWSER_EXECUTION_ENABLED: "true"
+      REGISTRATION_MUTATION_ENABLED: "true"
+      PLACEMENT_MUTATION_ENABLED: "true"
+      AI_PROVIDER_ENABLED: "false"
+      OPENAI_API_KEY: ""
+      OPENAI_API_BASE_URL: http://127.0.0.1:9
+      CAPTCHA_PROVIDER: ""
+      CAPMONSTER_API_KEY: ""
+      CAPGURU_API_KEY: ""
+      RUCAPTCHA_API_KEY: ""
+      VNEXT_EXACT_AUTHORITY_EXECUTION_ENABLED: "true"
+      VNEXT_BROWSER_EXECUTION_PREPAID: "true"
+      VNEXT_MAILBOX_INVENTORY_PREPAID: ${ELK_MAILBOX_PREPAID:?}
+      # Trust for the synthetic IMAP server: ONLY this run's synthetic mail CA, added to Node's defaults. TLS
+      # verification is never disabled; imapflow verifies chain and host name imap.mail.veriflow.test.
+      NODE_EXTRA_CA_CERTS: ${ELK_API_EXTRA_CA-}
+      # existing-account only (empty everywhere else, so the proof authority is unavailable): the operator-delivered,
+      # independently pinned submitted-account authority (platform-account-proof-authority.ts). The API is recreated
+      # with these values once proof-authority.cjs wrote the file; the pin is the sha256 run-scenario.sh read from it.
+      ACCOUNT_PROOF_AUTHORITY_FILE: ${ELK_PROOF_AUTHORITY_FILE-}
+      ACCOUNT_PROOF_AUTHORITY_SHA256: ${ELK_PROOF_AUTHORITY_SHA256-}
+      ACCOUNT_PROOF_NAMESPACE: ${ELK_PROOF_NAMESPACE-}
+    volumes:
+      - "${ELK_RUN:?}/artifacts:/app/artifacts"
+      - "${ELK_RUN:?}/storage:/app/storage"
+      - "${ELK_RUN:?}/reports:/app/reports"
+      - "${ELK_RUN:?}/mail-ca:/run/elk-mail-ca:ro"
+      - "${ELK_RUN:?}/proof-authority:/run/elk-proof-authority:ro"
+    mem_limit: 1536m
+    pids_limit: 256
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"], interval: 3s, timeout: 3s, retries: 60 }
+
+  worker:
+    <<: *common
+    image: ${ELK_WORKER_TAG:?}
+    init: true
+    user: "0:0"
+    working_dir: /app/apps/worker
+    entrypoint: [/entrypoint.sh]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, SYS_CHROOT]
+    security_opt: ["seccomp=${ELK_RUN:?}/harness/playwright-seccomp.json"]
+    shm_size: 512m
+    env_file: ["${ELK_RUN:?}/env/worker.env"]
+    environment:
+      VERIFLOW_BUILD_SHA: ${ELK_SOURCE_COMMIT:?}
+      HOME: /home/pwuser
+      USER: pwuser
+      API_BASE_URL: http://api:4000/api
+      REDIS_URL: redis://redis:6379
+      WORKER_CONCURRENCY: "1"
+      BROWSER_POOL_MAX_BROWSERS: "1"
+      BROWSER_POOL_MAX_CONTEXTS_PER_BROWSER: "1"
+      BROWSER_POOL_RECYCLE_AFTER_ERRORS: "1"
+      BROWSER_POOL_SHUTDOWN_GRACE_MS: "30000"
+      WORKER_ARTIFACTS_DIR: /app/artifacts
+      PLATFORM_ARTIFACTS_DIR: /app/artifacts
+      WORKER_HEARTBEAT_FILE: /app/artifacts/worker-heartbeat.json
+      WORKER_HEARTBEAT_INTERVAL_MS: "10000"
+      WORKER_HEARTBEAT_MAX_AGE_MS: "45000"
+      SECRETS_DIR: /app/storage/secrets
+      FULFILLMENT_AUTH_STATE_DIR: /app/storage/secrets/fulfillment_auth
+      WORKER_CONTROLLED_PRIVATE_HOSTS: fixture.example.test
+      CANONICAL_CONTROLLED_FIXTURE_ORIGIN: https://fixture.example.test
+      CANONICAL_CONTROLLED_FIXTURE_IPV4: ${ELK_FIXTURE_IPV4:?}
+      CADDY_ROOT_CA: /caddy/caddy/pki/authorities/local/root.crt
+      NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+      BROWSER_EXECUTION_ENABLED: "true"
+      REGISTRATION_MUTATION_ENABLED: "true"
+      PLACEMENT_MUTATION_ENABLED: "true"
+      # Empty = the product default (3 polls per VERIFY_EMAIL work). Set to 1 only for the wrong-recipient and
+      # ambiguous controls (lead decision, disclosed per run in run.json and the evidence).
+      FULFILLMENT_EMAIL_VERIFICATION_MAX_POLLS: ${ELK_WORKER_MAX_POLLS-}
+      TYPED_API_EXECUTION_ENABLED: "false"
+      LEGACY_EXECUTOR_ENABLED: "false"
+      AI_PROVIDER_ENABLED: "false"
+      OPENAI_API_KEY: ""
+      OPENAI_API_BASE_URL: http://127.0.0.1:9
+      CAPTCHA_PROVIDER: ""
+      CAPMONSTER_API_KEY: ""
+      CAPGURU_API_KEY: ""
+      RUCAPTCHA_API_KEY: ""
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/input:/run/elk:ro"
+      - "${ELK_RUN:?}/artifacts:/app/artifacts"
+      - "${ELK_RUN:?}/storage/secrets:/app/storage/secrets"
+      - "caddydata:/caddy:ro"
+      - "${ELK_RUN:?}/harness/worker-entrypoint.sh:/entrypoint.sh:ro"
+    mem_limit: 1536m
+    pids_limit: 512
+    stop_grace_period: 60s
+
+  # One-shot task containers (profile-gated; started only with `compose run`). Same app image as the API.
+  driver:
+    <<: *common
+    profiles: [task]
+    image: ${ELK_APP_TAG:?}
+    user: "0:0"
+    working_dir: /harness
+    entrypoint: [node]
+    env_file: ["${ELK_RUN:?}/env/driver.env"]
+    environment:
+      ELK_DEBUG_ERRORS: ${ELK_DEBUG_ERRORS:-0}
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/input:/run/elk:ro"
+      - "${ELK_RUN:?}/private:/run/elk-private:ro"
+      - "${ELK_RUN:?}/artifacts:/app/artifacts:ro"
+      - "${ELK_RUN:?}/fixture-data:/fixture-data:ro"
+      - "${ELK_RUN:?}/mail-data:/mail-data:ro"
+      - "caddydata:/caddy:ro"
+      - "${ELK_RUN:?}/evidence:/evidence"
+    mem_limit: 768m
+    pids_limit: 128
+
+  # Disclosed harness seam (assessment G4): the product's mailbox import cannot record an IMAP host, so this one-shot
+  # adds imapHost/imapPort/imapSecure to the imported mailbox's secret with the product's own upsertSecret.
+  secret-augment:
+    <<: *common
+    profiles: [task]
+    image: ${ELK_APP_TAG:?}
+    user: "0:0"
+    working_dir: /harness
+    entrypoint: [node, /harness/augment-mailbox-secret.cjs]
+    environment:
+      SECRETS_DIR: /app/storage/secrets
+      WORKER_SECRET_READER_GID: "1001"
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/input:/run/elk:ro"
+      - "${ELK_RUN:?}/storage:/app/storage"
+      - "${ELK_RUN:?}/evidence:/evidence"
+    mem_limit: 256m
+    pids_limit: 64
+
+  # existing-account only, disclosed fixture/operator setup seam: writes the operator-delivered submitted-account authority
+  # (synthetic source episode + private custody, mode 0600, root) and creates the ORIGINAL account on the fixture through
+  # the fixture's own HTTPS /register. It holds no worker authority and never touches the database.
+  proof-setup:
+    <<: *common
+    profiles: [task]
+    image: ${ELK_APP_TAG:?}
+    user: "0:0"
+    working_dir: /harness
+    entrypoint: [node, /harness/proof-authority.cjs]
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/input:/run/elk:ro"
+      - "${ELK_RUN:?}/private:/run/elk-private:ro"
+      - "${ELK_RUN:?}/proof-authority:/run/elk-proof-authority"
+      - "caddydata:/caddy:ro"
+      - "${ELK_RUN:?}/evidence:/evidence"
+    mem_limit: 256m
+    pids_limit: 64
+
+  # existing-account only: the INDEPENDENT anonymous browser check of the public page (public-browser-check.cjs). The worker
+  # image only for its Chromium and certutil; never the worker process: uid 1001 from the start, no effective capability, the
+  # Playwright seccomp profile, sandbox on, a fresh tmpfs HOME with its own NSS trust of only the fixture Caddy root.
+  public-check:
+    <<: *common
+    profiles: [task]
+    image: ${ELK_WORKER_TAG:?}
+    user: "1001:1001"
+    working_dir: /harness
+    entrypoint: [node, /harness/public-browser-check.cjs]
+    # No effective capability; SYS_CHROOT only in the bounding set, which Chromium's namespace sandbox needs inside its
+    # own user namespace (without it the zygote fails sys_chroot and the browser does not start).
+    cap_drop: [ALL]
+    cap_add: [SYS_CHROOT]
+    security_opt: ["seccomp=${ELK_RUN:?}/harness/playwright-seccomp.json"]
+    shm_size: 512m
+    environment:
+      HOME: /tmp/elk-public-home
+      ELK_DEBUG_ERRORS: ${ELK_DEBUG_ERRORS:-0}
+    tmpfs: ["/tmp:mode=1777,size=256m"]
+    volumes:
+      - "${ELK_RUN:?}/harness:/harness:ro"
+      - "${ELK_RUN:?}/input:/run/elk:ro"
+      - "${ELK_RUN:?}/evidence/public-browser:/out"
+    mem_limit: 1024m
+    pids_limit: 256
+
+networks:
+  internal:
+    name: ${ELK_NS:?}-internal
+    internal: true
+    ipam:
+      config: [{ subnet: "${ELK_SUBNET:?}" }]
+
+volumes:
+  pgdata: { name: "${ELK_NS:?}-pgdata" }
+  redisdata: { name: "${ELK_NS:?}-redisdata" }
+  caddydata: { name: "${ELK_NS:?}-caddydata" }

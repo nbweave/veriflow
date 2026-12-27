@@ -1,0 +1,7 @@
+# Isolated-E2E only: install NSS tools for local fixture CA trust in Chromium profile.
+# Does not modify product code or disable TLS verification.
+ARG VERIFLOW_BUILD_SHA
+FROM veriflow/worker:${VERIFLOW_BUILD_SHA}
+USER root
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends libnss3-tools && rm -rf /var/lib/apt/lists/*
+USER pwuser

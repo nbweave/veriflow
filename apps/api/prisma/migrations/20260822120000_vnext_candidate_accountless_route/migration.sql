@@ -1,0 +1,1 @@
+ALTER TYPE "VNextCandidateCanaryAccountRouteKind" ADD VALUE IF NOT EXISTS 'ACCOUNTLESS';

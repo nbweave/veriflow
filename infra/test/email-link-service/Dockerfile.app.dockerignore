@@ -1,0 +1,16 @@
+# Build context = a clean host checkout of one commit with its host-built outputs. Send only what Dockerfile.app copies.
+*
+!package.json
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!node_modules
+!packages/shared/package.json
+!packages/shared/dist
+!packages/shared/node_modules
+!apps/api/package.json
+!apps/api/dist
+!apps/api/prisma
+!apps/api/node_modules
+!apps/worker/package.json
+!apps/worker/dist
+!apps/worker/node_modules

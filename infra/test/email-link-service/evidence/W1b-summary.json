@@ -1,0 +1,359 @@
+{
+  "schema": "elk-w1b-evidence-summary/v1",
+  "synthetic": true,
+  "noSecrets": true,
+  "images": {
+    "sourceCommit": "0000000000000000000000000000000000000000",
+    "sourceTree": "0000000000000000000000000000000000000000",
+    "productSubtrees": {
+      "apps/api": "0000000000000000000000000000000000000000",
+      "apps/worker": "0000000000000000000000000000000000000000",
+      "apps/fixture": "0000000000000000000000000000000000000000",
+      "packages/shared": "0000000000000000000000000000000000000000",
+      "pnpm-lock.yaml": "0000000000000000000000000000000000000000"
+    },
+    "ids": {
+      "app": "sha256:339e3bcfbac9b588d575a12368cfcf68d32b421a4b9b409267aabfb151239679",
+      "worker": "sha256:4f031845d7e79dfdfce150e892d245e32e1110606f0213c52c85cf8d97b02120",
+      "fixture": "sha256:b15b5fbe669d2404ac89923a04c4327c813cd704c6b5b7e3db3e71b08b885224"
+    },
+    "bases": {
+      "playwright": "sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48",
+      "node": "sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d"
+    },
+    "nssDebSha256": "0bb7919188cb21d3bfba5d45b5aa45848aa61b92ced34ff3f8ecda7b92d788c0",
+    "browserHeadlessShellSha256": "670ba079b75107746ba41abad131180a31a7c7219aa1bd4061fb471f4535d541",
+    "candidateParserSha256": "813c41453695ed169380d58f87ecc7371d31dba8712bd2ddf683413b8fd6cc4c",
+    "fixtureServerSha256": "4ae54a8603b2945ae37739c676fc1c2b5f986ad9a5528ba981afe455f73ba155",
+    "buildFlags": [
+      "--pull=false",
+      "--network=none"
+    ]
+  },
+  "runs": {
+    "email-link-elk72b37ca7": {
+      "namespace": "elk72b37ca7",
+      "scenario": "email-link",
+      "variant": "normal",
+      "harnessCommit": "0000000000000000000000000000000000000000",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "runAllExit": 0,
+      "driverExit": 0,
+      "observerExit": 0,
+      "migrationsApplied": 125,
+      "containersOnRecordedImage": {
+        "api": true,
+        "worker": true,
+        "fixture": true
+      },
+      "hostPorts": [],
+      "logSecretHits": 0,
+      "logTokenPatternHits": 0,
+      "cleanup": {
+        "composeDownExit": 0,
+        "containers": 0,
+        "networks": 0,
+        "volumes": 0
+      },
+      "EMAIL_VERIFIED": "CONFIRMED_BY_LINK",
+      "VERIFIED_PUBLIC": true,
+      "workKinds": [
+        "OBSERVE_CURRENT_STATE",
+        "REGISTER",
+        "VERIFY_EMAIL",
+        "CLEAN_LOGIN",
+        "PLACE",
+        "VERIFY_PUBLIC"
+      ],
+      "mutations": [
+        "EMAIL_VERIFICATION_SUBMIT",
+        "LOGIN_SUBMIT",
+        "PLACEMENT_WRITE",
+        "REGISTRATION_SUBMIT"
+      ],
+      "fixture": {
+        "posts": {
+          "register": 1,
+          "login": 1,
+          "profile": 1
+        },
+        "rejectedPosts": 0,
+        "verifyGets": 1,
+        "emailVerified": true
+      },
+      "mail": {
+        "smtpAccepted": 1,
+        "imapLoginOk": 2,
+        "imapSearches": 1,
+        "imapMessagesFetched": 1,
+        "tlsFailures": 0
+      },
+      "publicPage": {
+        "exactHrefCount": 1,
+        "anchorTextMatches": true
+      },
+      "linkFormat": "anchor_html",
+      "anchorText": "Synthetic Anchor",
+      "elapsedSeconds": 31
+    },
+    "nomail-elk946a106d": {
+      "namespace": "elk946a106d",
+      "scenario": "nomail",
+      "variant": "normal",
+      "harnessCommit": "0000000000000000000000000000000000000000",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "runAllExit": 0,
+      "driverExit": 0,
+      "observerExit": 0,
+      "migrationsApplied": 125,
+      "containersOnRecordedImage": {
+        "api": true,
+        "worker": true,
+        "fixture": true
+      },
+      "hostPorts": [],
+      "logSecretHits": 0,
+      "logTokenPatternHits": 0,
+      "cleanup": {
+        "composeDownExit": 0,
+        "containers": 0,
+        "networks": 0,
+        "volumes": 0
+      },
+      "EMAIL_VERIFIED": "NOT_REQUIRED",
+      "VERIFIED_PUBLIC": true,
+      "workKinds": [
+        "OBSERVE_CURRENT_STATE",
+        "REGISTER",
+        "CLEAN_LOGIN",
+        "PLACE",
+        "VERIFY_PUBLIC"
+      ],
+      "mutations": [
+        "LOGIN_SUBMIT",
+        "PLACEMENT_WRITE",
+        "REGISTRATION_SUBMIT"
+      ],
+      "fixture": {
+        "posts": {
+          "register": 1,
+          "login": 1,
+          "profile": 1
+        },
+        "rejectedPosts": 0,
+        "verifyGets": 0,
+        "emailVerified": false
+      },
+      "mail": {
+        "smtpConnections": 0,
+        "imapConnections": 0
+      },
+      "publicPage": {
+        "exactHrefCount": 1,
+        "anchorTextMatches": null
+      },
+      "linkFormat": "plain_url",
+      "anchorText": null,
+      "elapsedSeconds": 31
+    },
+    "email-link-elk13c92231": {
+      "namespace": "elk13c92231",
+      "scenario": "email-link",
+      "variant": "normal",
+      "harnessCommit": "0000000000000000000000000000000000000000",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "runAllExit": 0,
+      "driverExit": 0,
+      "observerExit": 0,
+      "migrationsApplied": 125,
+      "containersOnRecordedImage": {
+        "api": true,
+        "worker": true,
+        "fixture": true
+      },
+      "hostPorts": [],
+      "logSecretHits": 0,
+      "logTokenPatternHits": 0,
+      "cleanup": {
+        "composeDownExit": 0,
+        "containers": 0,
+        "networks": 0,
+        "volumes": 0
+      },
+      "EMAIL_VERIFIED": "CONFIRMED_BY_LINK",
+      "VERIFIED_PUBLIC": true,
+      "workKinds": [
+        "OBSERVE_CURRENT_STATE",
+        "REGISTER",
+        "VERIFY_EMAIL",
+        "CLEAN_LOGIN",
+        "PLACE",
+        "VERIFY_PUBLIC"
+      ],
+      "mutations": [
+        "EMAIL_VERIFICATION_SUBMIT",
+        "LOGIN_SUBMIT",
+        "PLACEMENT_WRITE",
+        "REGISTRATION_SUBMIT"
+      ],
+      "fixture": {
+        "posts": {
+          "register": 1,
+          "login": 1,
+          "profile": 1
+        },
+        "rejectedPosts": 0,
+        "verifyGets": 1,
+        "emailVerified": true
+      },
+      "mail": {
+        "smtpAccepted": 1,
+        "imapLoginOk": 2,
+        "imapSearches": 1,
+        "imapMessagesFetched": 1,
+        "tlsFailures": 0
+      },
+      "publicPage": {
+        "exactHrefCount": 1,
+        "anchorTextMatches": true
+      },
+      "linkFormat": "anchor_html",
+      "anchorText": "Synthetic Anchor",
+      "elapsedSeconds": 31
+    },
+    "nomail-elkef01be2f": {
+      "namespace": "elkef01be2f",
+      "scenario": "nomail",
+      "variant": "normal",
+      "harnessCommit": "0000000000000000000000000000000000000000",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "runAllExit": 0,
+      "driverExit": 0,
+      "observerExit": 0,
+      "migrationsApplied": 125,
+      "containersOnRecordedImage": {
+        "api": true,
+        "worker": true,
+        "fixture": true
+      },
+      "hostPorts": [],
+      "logSecretHits": 0,
+      "logTokenPatternHits": 0,
+      "cleanup": {
+        "composeDownExit": 0,
+        "containers": 0,
+        "networks": 0,
+        "volumes": 0
+      },
+      "EMAIL_VERIFIED": "NOT_REQUIRED",
+      "VERIFIED_PUBLIC": true,
+      "workKinds": [
+        "OBSERVE_CURRENT_STATE",
+        "REGISTER",
+        "CLEAN_LOGIN",
+        "PLACE",
+        "VERIFY_PUBLIC"
+      ],
+      "mutations": [
+        "LOGIN_SUBMIT",
+        "PLACEMENT_WRITE",
+        "REGISTRATION_SUBMIT"
+      ],
+      "fixture": {
+        "posts": {
+          "register": 1,
+          "login": 1,
+          "profile": 1
+        },
+        "rejectedPosts": 0,
+        "verifyGets": 0,
+        "emailVerified": false
+      },
+      "mail": {
+        "smtpConnections": 0,
+        "imapConnections": 0
+      },
+      "publicPage": {
+        "exactHrefCount": 1,
+        "anchorTextMatches": null
+      },
+      "linkFormat": "plain_url",
+      "anchorText": null,
+      "elapsedSeconds": 31
+    },
+    "email-link-red-no-mail-ca-elk28ac716d": {
+      "namespace": "elk28ac716d",
+      "scenario": "email-link",
+      "variant": "red-no-mail-ca",
+      "harnessCommit": "0000000000000000000000000000000000000000",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "runAllExit": 30,
+      "driverExit": 1,
+      "observerExit": 0,
+      "migrationsApplied": 125,
+      "containersOnRecordedImage": {
+        "api": true,
+        "worker": true,
+        "fixture": true
+      },
+      "hostPorts": [],
+      "logSecretHits": 0,
+      "logTokenPatternHits": 0,
+      "cleanup": {
+        "composeDownExit": 0,
+        "containers": 0,
+        "networks": 0,
+        "volumes": 0
+      },
+      "driverFailure": "ELK_ATTEMPT_NOT_VERIFIED_PUBLIC",
+      "attempt": {
+        "status": "TERMINAL",
+        "outcome": "INTERNAL_ERROR",
+        "blockerCode": "registration-resource-no-claimable-mailbox",
+        "registrationSubmits": 0,
+        "placementWrites": 0
+      },
+      "mailbox": [
+        {
+          "status": "available",
+          "imapHealthStatus": "UNAVAILABLE",
+          "healthBoundToSecret": true
+        }
+      ],
+      "mailImapTlsFailures": 1,
+      "smtpAccepted": 0,
+      "artifactEvents": [],
+      "stopFacts": [
+        {
+          "kind": "WORK_STOPPED",
+          "next": "RETRY_LATER",
+          "disposition": "TRANSIENT",
+          "diagnosticRef": "registration-resource-no-claimable-mailbox"
+        },
+        {
+          "kind": "WORK_STOPPED",
+          "next": "RETRY_LATER",
+          "disposition": "TRANSIENT",
+          "diagnosticRef": "registration-resource-no-claimable-mailbox"
+        },
+        {
+          "kind": "WORK_STOPPED",
+          "next": "RETRY_LATER",
+          "disposition": "TRANSIENT",
+          "diagnosticRef": "registration-resource-no-claimable-mailbox"
+        },
+        {
+          "kind": "WORK_STOPPED",
+          "next": "RETRY_LATER",
+          "disposition": "TRANSIENT",
+          "diagnosticRef": "registration-resource-no-claimable-mailbox"
+        }
+      ]
+    }
+  },
+  "red": {
+    "static": "evidence red/red-1-static.txt: NoMail runtime requires emailCase NOT_REQUIRED; driver asserts no VERIFY_EMAIL / emailAccounts 0; no compose in base provides SMTP/IMAP; no server package in lockfile",
+    "executable": "ELK_VARIANT=red-no-mail-ca: API without the synthetic mail CA -> TLS refused by imapflow, mailbox health UNAVAILABLE, REGISTER WORK_STOPPED registration-resource-no-claimable-mailbox, 0 submits, no artifact, driver FAIL"
+  },
+  "earlierIterations": "iter2/iter3 failures were harness defects (work-kind list missed OBSERVE_CURRENT_STATE; observer as uid 1001 cannot read the root-only Caddy CA) - fixed in 8a01f5e and 6a33e6e; product behaviour was VERIFIED_PUBLIC + EMAIL_VERIFICATION_COMPLETED in both"
+}

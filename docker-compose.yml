@@ -1,0 +1,274 @@
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:979c4379dd698aba0b890599a6104e082035f98ef31d9b9291ec22f2b13059ca
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine@sha256:09160599abd229764c0fb44cb6be640294e1d360a54b19985ab4843dcf2d90f1
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: veriflow/api:${VERIFLOW_BUILD_SHA:-unstamped}
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA:-unknown}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
+      VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA:-unknown}
+      VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+      REPORTS_DIR: /app/reports
+      PLATFORM_ARTIFACTS_DIR: /app/artifacts
+      WORKER_HEARTBEAT_FILE: /app/artifacts/worker-heartbeat.json
+      WORKER_HEARTBEAT_MAX_AGE_MS: ${WORKER_HEARTBEAT_MAX_AGE_MS:-45000}
+      WORKER_SECRET_READER_GID: "1001"
+      VNEXT_EXACT_AUTHORITY_EXECUTION_ENABLED: ${VNEXT_EXACT_AUTHORITY_EXECUTION_ENABLED:-true}
+      # One provider attempt per job is the production-safe default. This is
+      # explicit here because any API replica may consume the BullMQ job.
+      DISCOVERY_AHREFS_RETRY_ATTEMPTS: ${DISCOVERY_AHREFS_RETRY_ATTEMPTS:-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./reports:/app/reports
+      - ./artifacts:/app/artifacts
+      - ./storage:/app/storage
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-4000}:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    image: veriflow/worker:${VERIFLOW_BUILD_SHA:-unstamped}
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA:-unknown}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: unless-stopped
+    init: true
+    user: "1001:1001"
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_CHROOT
+    security_opt:
+      - seccomp=./infra/security/playwright-seccomp.json
+    shm_size: "2gb"
+    environment:
+      REDIS_URL: ${REDIS_URL}
+      API_BASE_URL: ${API_BASE_URL}
+      WORKER_CALLBACK_TOKEN: ${WORKER_CALLBACK_TOKEN}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      WORKER_ARTIFACTS_DIR: /app/artifacts
+      PLATFORM_ARTIFACTS_DIR: /app/artifacts
+      WORKER_HEARTBEAT_FILE: /app/artifacts/worker-heartbeat.json
+      WORKER_HEARTBEAT_INTERVAL_MS: ${WORKER_HEARTBEAT_INTERVAL_MS:-10000}
+      WORKER_HEARTBEAT_MAX_AGE_MS: ${WORKER_HEARTBEAT_MAX_AGE_MS:-45000}
+      WORKER_HARD_TIMEOUT_GRACE_MS: ${WORKER_HARD_TIMEOUT_GRACE_MS:-5000}
+      WORKER_TRACE_SUCCESS_SAMPLE_PERCENT: ${WORKER_TRACE_SUCCESS_SAMPLE_PERCENT:-0}
+      FULFILLMENT_EMAIL_VERIFICATION_MAX_POLLS: ${FULFILLMENT_EMAIL_VERIFICATION_MAX_POLLS:-3}
+      BROWSER_POOL_MAX_BROWSERS: ${BROWSER_POOL_MAX_BROWSERS:-2}
+      BROWSER_POOL_MAX_CONTEXTS_PER_BROWSER: ${BROWSER_POOL_MAX_CONTEXTS_PER_BROWSER:-10}
+      BROWSER_POOL_RECYCLE_AFTER_CONTEXTS: ${BROWSER_POOL_RECYCLE_AFTER_CONTEXTS:-100}
+      BROWSER_POOL_RECYCLE_AFTER_ERRORS: ${BROWSER_POOL_RECYCLE_AFTER_ERRORS:-3}
+      BROWSER_POOL_ACQUIRE_TIMEOUT_MS: ${BROWSER_POOL_ACQUIRE_TIMEOUT_MS:-45000}
+      BROWSER_POOL_LAUNCH_TIMEOUT_MS: ${BROWSER_POOL_LAUNCH_TIMEOUT_MS:-30000}
+      BROWSER_POOL_SHUTDOWN_GRACE_MS: ${BROWSER_POOL_SHUTDOWN_GRACE_MS:-900000}
+      WORKER_CONTROLLED_PRIVATE_HOSTS: ${WORKER_CONTROLLED_PRIVATE_HOSTS:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com/v1}
+      AI_PROVIDER_ENABLED: ${AI_PROVIDER_ENABLED:-false}
+      BROWSER_EXECUTION_ENABLED: ${BROWSER_EXECUTION_ENABLED:-false}
+      REGISTRATION_MUTATION_ENABLED: ${REGISTRATION_MUTATION_ENABLED:-false}
+      PLACEMENT_MUTATION_ENABLED: ${PLACEMENT_MUTATION_ENABLED:-false}
+      TYPED_API_EXECUTION_ENABLED: ${TYPED_API_EXECUTION_ENABLED:-false}
+      VNEXT_CANDIDATE_CANARY_AUTHORITY_ID: ${VNEXT_CANDIDATE_CANARY_AUTHORITY_ID:-}
+      VNEXT_CANDIDATE_CANARY_AUTHORITY_EXPIRES_AT_EPOCH_SECONDS: ${VNEXT_CANDIDATE_CANARY_AUTHORITY_EXPIRES_AT_EPOCH_SECONDS:-}
+      VNEXT_CAPTCHA_RESOURCE_DIAGNOSTIC_AUTHORITY_ID: ${VNEXT_CAPTCHA_RESOURCE_DIAGNOSTIC_AUTHORITY_ID:-}
+      VNEXT_CAPTCHA_RESOURCE_DIAGNOSTIC_PATH: ${VNEXT_CAPTCHA_RESOURCE_DIAGNOSTIC_PATH:-}
+      LEGACY_EXECUTOR_ENABLED: ${LEGACY_EXECUTOR_ENABLED:-false}
+      SECRETS_DIR: /app/storage/secrets
+      FULFILLMENT_AUTH_STATE_DIR: /app/storage/secrets/fulfillment_auth
+      CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER:-}
+      ADVANCED_CAPTCHA_USER_AGENT: ${ADVANCED_CAPTCHA_USER_AGENT:-Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36}
+      CAPMONSTER_API_KEY: ${CAPMONSTER_API_KEY:-}
+      CAPMONSTER_API_BASE_URL: ${CAPMONSTER_API_BASE_URL:-https://api.capmonster.cloud}
+      CAPGURU_API_KEY: ${CAPGURU_API_KEY:-}
+      CAPGURU_API_BASE_URL: ${CAPGURU_API_BASE_URL:-https://api2.cap.guru}
+      RUCAPTCHA_API_KEY: ${RUCAPTCHA_API_KEY:-}
+      RUCAPTCHA_API_BASE_URL: ${RUCAPTCHA_API_BASE_URL:-https://api.rucaptcha.com}
+      CAPTCHA_BUDGET_MAX_PERCENT: ${CAPTCHA_BUDGET_MAX_PERCENT:-50}
+      CAPTCHA_BUDGET_SAFETY_PERCENT: ${CAPTCHA_BUDGET_SAFETY_PERCENT:-2}
+      CAPTCHA_BUDGET_STATE_PATH: ${CAPTCHA_BUDGET_STATE_PATH:-/app/artifacts/captcha-budget.json}
+      URL_TO_ACTIVE_CAPTCHA_MAX_ATTEMPTS: ${URL_TO_ACTIVE_CAPTCHA_MAX_ATTEMPTS:-2}
+      URL_TO_ACTIVE_CAPTCHA_MAX_COST_USD: ${URL_TO_ACTIVE_CAPTCHA_MAX_COST_USD:-2}
+      URL_TO_ACTIVE_CAPTCHA_DAILY_BUDGET_USD: ${URL_TO_ACTIVE_CAPTCHA_DAILY_BUDGET_USD:-10}
+      PLACEMENT_SUCCESS_POLICY: ${PLACEMENT_SUCCESS_POLICY:-prefer_public_fallback_persisted}
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./storage/secrets:/app/storage/secrets:ro
+      - ./storage/fulfillment_auth:/app/storage/secrets/fulfillment_auth
+    healthcheck:
+      test: ["CMD", "node", "dist/healthcheck.js"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    # Jobs allow up to 900s plus a hard-timeout grace. Let BullMQ finish the
+    # active external write before a deploy replaces the process.
+    stop_grace_period: 16m
+
+  fixture:
+    profiles: ["fixture"]
+    image: veriflow/fixture:${VERIFLOW_BUILD_SHA:-unstamped}
+    build:
+      context: .
+      dockerfile: apps/fixture/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA:-unknown}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+    restart: unless-stopped
+    environment:
+      FIXTURE_PORT: 3310
+      FIXTURE_HOSTNAME: ${FIXTURE_HOSTNAME:-fixture.example.test}
+      FIXTURE_PUBLIC_ORIGIN: ${FIXTURE_PUBLIC_ORIGIN:-https://fixture.example.test}
+      FIXTURE_ADMIN_TOKEN: ${FIXTURE_ADMIN_TOKEN:-}
+      FIXTURE_SESSION_SECRET: ${FIXTURE_SESSION_SECRET:-}
+      FIXTURE_STORAGE_PATH: ${FIXTURE_STORAGE_PATH:-/app/data/fixture.json}
+      FIXTURE_MAX_USERS: ${FIXTURE_MAX_USERS:-20}
+      FIXTURE_SESSION_TTL_SECONDS: ${FIXTURE_SESSION_TTL_SECONDS:-3600}
+      FIXTURE_RATE_LIMIT_REGISTER: ${FIXTURE_RATE_LIMIT_REGISTER:-10/60}
+      FIXTURE_RATE_LIMIT_LOGIN: ${FIXTURE_RATE_LIMIT_LOGIN:-20/60}
+      FIXTURE_RATE_LIMIT_RESET: ${FIXTURE_RATE_LIMIT_RESET:-3/60}
+      FIXTURE_TRUST_PROXY_HEADERS: ${FIXTURE_TRUST_PROXY_HEADERS:-true}
+    volumes:
+      - fixture_data:/app/data
+    ports:
+      - "127.0.0.1:${FIXTURE_PORT:-3310}:3310"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3310/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    image: veriflow/web:${VERIFLOW_BUILD_SHA:-unstamped}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VERIFLOW_BUILD_SHA: ${VERIFLOW_BUILD_SHA:-unknown}
+        VERIFLOW_BUILD_TIME: ${VERIFLOW_BUILD_TIME:-unknown}
+        NEXT_PUBLIC_NEW_PLATFORM_UI: ${NEW_PLATFORM_UI:-false}
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_URL: ${INTERNAL_API_URL:-http://api:4000}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  caddy:
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      CADDY_EMAIL: ${CADDY_EMAIL}
+      FIXTURE_HOSTNAME: ${FIXTURE_HOSTNAME:-fixture.example.test}
+    depends_on:
+      web:
+        condition: service_started
+      api:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  backup:
+    profiles: ["backup"]
+    image: veriflow/backup:${VERIFLOW_BUILD_SHA:-unstamped}
+    build:
+      context: ./infra/backup
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    user: "0:1001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-90}
+      BACKUP_SECRET_REGISTRY_DIR: /secrets
+      BACKUP_FULFILLMENT_AUTH_STATE_DIR: /fulfillment-auth
+      WORKER_SECRET_READER_GID: "1001"
+      BACKUP_ONCE: ${BACKUP_ONCE:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./infra/backup:/backup:ro
+      - ./backups:/backups
+      - ./storage/secrets:/secrets:ro
+      - ./storage/fulfillment_auth:/fulfillment-auth:ro
+    tmpfs:
+      - /tmp:mode=0700
+    command: ["sh", "/backup/backup.sh"]
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  fixture_data:
